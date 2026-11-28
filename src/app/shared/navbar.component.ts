@@ -27,6 +27,7 @@ import { KenkeenPlatformService } from './kenkeen-platform.service';
           <button class="menu-toggle" type="button" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()">☰<span class="sr-only">Toggle menu</span></button>
         </div>
         <nav class="nav-links" [class.open]="menuOpen()">
+          <a routerLink="/" routerLinkActive="active" (click)="menuOpen.set(false)">Home</a>
           <a routerLink="/adventures" routerLinkActive="active" (click)="menuOpen.set(false)">Adventures</a>
           <a routerLink="/travel" routerLinkActive="active" (click)="menuOpen.set(false)">Travel</a>
           <a routerLink="/parcel" routerLinkActive="active" (click)="menuOpen.set(false)">Parcel</a>

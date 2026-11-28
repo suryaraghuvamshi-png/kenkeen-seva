@@ -11,24 +11,21 @@ import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
     <section class="hero">
       <div class="container hero-layout">
         <div class="hero-copy">
-          <div class="badge"><span></span> A NEW EXPERIENCE IS ON THE WAY</div>
+          <div class="badge"><span></span> ONE PLATFORM, FOUR SERVICES</div>
           <p class="brand-name">KENKEEN <em>SEVA</em></p>
-          <h1>Life has many<br><span>directions.</span><br>We make them easier.</h1>
-          <p class="tagline">One name. Four ways to make life easier.</p>
-          <p class="intro">From the thrill of a new trail to the comfort of a meal at home, everything you need is coming together in one place.</p>
+          <h1>Everyday services,<br><span>one simpler place.</span></h1>
+          <p class="tagline">Adventure. Travel. Parcels. Food.</p>
+          <p class="intro">Kenkeen Seva brings trip planning, transport bookings, parcel delivery and local food together in one simple platform. Choose a service and manage your plans in one place.</p>
           <form class="notify" (ngSubmit)="subscribe()">
             <label class="sr-only" for="email">Your email address</label>
             <input id="email" name="email" type="email" [(ngModel)]="email" placeholder="Your email address" required>
             <button type="submit">Notify me <span>→</span></button>
           </form>
           <p class="feedback" *ngIf="feedback()">{{ feedback() }}</p>
-          <div class="quick-links">
-            <a *ngFor="let service of services" [routerLink]="service.route"><span>{{ service.icon }}</span>{{ service.name }}</a>
-          </div>
         </div>
         <div class="showcase" aria-label="Explore Kenkeen services">
-          <a *ngFor="let service of services; let i = index" class="showcase-panel" [class]="'showcase-panel panel-' + i" [routerLink]="service.route" [style.background-image]="'linear-gradient(90deg, #0a192fcc, #0a192f12), url(' + service.image + ')'">
-            <span class="panel-index">0{{ i + 1 }}</span><span class="panel-label"><b>{{ service.name }}</b><small>{{ service.caption }}</small></span><span class="panel-arrow">↗</span>
+          <a *ngFor="let service of services; let i = index" class="showcase-panel" [class]="'showcase-panel panel-' + i" [routerLink]="service.route" [style.background-image]="'linear-gradient(90deg, #0a192f88, #0a192f12), url(' + service.image + ')'">
+            <span class="panel-index">0{{ i + 1 }}</span><span class="panel-label"><b>{{ service.name }}</b><small>{{ service.caption }}</small><span class="panel-description">{{ service.description }}</span></span><span class="panel-arrow">↗</span>
           </a>
           <div class="gold-arc"></div>
           <span class="showcase-note">YOUR WORLD, BEAUTIFULLY CONNECTED</span>
@@ -49,51 +46,51 @@ import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
     </section>
   `,
   styles: [`
-    .hero { position: relative; overflow: hidden; background: linear-gradient(115deg,#fbfaf7 0%,#fff 54%,#f6f7f8 100%); padding: 68px 0 82px; }
-    .hero-layout { display: grid; grid-template-columns: .92fr 1.08fr; align-items: center; gap: 42px; }
-    .badge { display: inline-flex; align-items: center; gap: 8px; color: #8b6f1c; font-size: 9px; font-weight: 700; letter-spacing: .14em; }
-    .badge span { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 4px #d4af3720; }
-    .brand-name { margin: 23px 0 8px; color: var(--navy); font: 700 16px var(--serif); letter-spacing: .13em; }
-    .brand-name em { color: #b6942a; font-style: normal; }
-    h1 { margin: 0; color: var(--navy); font: 600 clamp(35px, 4.1vw, 55px)/1.16 var(--serif); letter-spacing: -.025em; }
-    h1 span { color: #b6942a; }
-    .tagline { margin: 17px 0 8px; color: var(--navy); font-size: 15px; font-weight: 700; }
-    .intro { max-width: 450px; color: #697586; font-size: 13px; line-height: 1.75; }
-    .notify { display: flex; max-width: 430px; margin-top: 23px; border: 1px solid #dfe3e8; border-radius: 6px; background: #fff; padding: 4px; box-shadow: 0 8px 22px #0a192f0c; }
+    .hero { position: relative; overflow: hidden; background: radial-gradient(ellipse at 82% 22%,#d4af3726 0,transparent 32%),linear-gradient(125deg,#08172c 0%,#0d2137 58%,#142b43 100%); padding: 72px 0 82px; color:#fff; }
+    .hero-layout { display: grid; grid-template-columns: .94fr 1.06fr; align-items: center; gap: 54px; }
+    .badge { display: inline-flex; align-items: center; gap: 9px; border:1px solid #ffffff2b; border-radius:30px; background:#ffffff0b; padding:9px 13px; color:#f3d06b; font-size:9px; font-weight:700; letter-spacing:.14em; }
+    .badge span { width: 7px; height: 7px; border-radius: 50%; background: var(--gold-light); box-shadow: 0 0 0 4px #d4af3720; }
+    .brand-name { margin: 22px 0 10px; color: #fff; font: 700 15px var(--serif); letter-spacing: .16em; }
+    .brand-name em { color: var(--gold-light); font-style: normal; }
+    h1 { margin: 0; color: #fff; font: 600 clamp(35px, 4.1vw, 54px)/1.16 var(--serif); letter-spacing: -.025em; }
+    h1 span { color: var(--gold-light); }
+    .tagline { margin: 17px 0 8px; color: #f3d06b; font-size: 14px; font-weight: 700; letter-spacing:.03em; }
+    .intro { max-width: 450px; color: #d3dce7; font-size: 13px; line-height: 1.8; }
+    .notify { display: flex; max-width: 430px; margin-top: 23px; border: 1px solid #ffffff36; border-radius: 7px; background: #fff; padding: 4px; box-shadow: 0 12px 30px #0003; }
     .notify input { min-width: 0; flex: 1; border: 0; outline: 0; padding: 0 12px; color: var(--navy); font-size: 12px; }
     .notify button { min-height: 42px; border: 0; border-radius: 4px; background: linear-gradient(110deg,var(--gold),var(--gold-light)); padding: 0 17px; color: var(--navy); font-size: 12px; font-weight: 700; }
     .notify button span { margin-left: 10px; }
-    .feedback { margin: 8px 0; color: #386c4d; font-size: 11px; }
-    .quick-links { display: flex; flex-wrap: wrap; gap: 10px 17px; margin-top: 25px; }
-    .quick-links a { color: #536071; font-size: 10px; font-weight: 700; }
-    .quick-links a span { margin-right: 5px; color: #b6942a; }
-    .showcase { position: relative; display: grid; gap: 9px; padding: 6px 12px 6px 0; }
-    .showcase-panel { position: relative; display: flex; height: 104px; align-items: center; gap: 15px; overflow: hidden; border: 1px solid #d4af37a6; border-radius: 5px 35px 5px 35px; background-position: center 47%; background-size: cover; color: white; transition: transform .25s, box-shadow .25s; }
-    .showcase-panel:hover { z-index: 2; transform: translateX(7px); box-shadow: 0 12px 30px #0a192f38; }
-    .panel-1 { border-radius: 35px 5px 35px 5px; }
-    .panel-3 { border-radius: 35px 5px 35px 5px; }
-    .panel-index { margin-left: 21px; color: var(--gold-light); font: 600 12px var(--serif); }
-    .panel-label { display: grid; gap: 4px; }
-    .panel-label b { font: 600 15px var(--serif); }
-    .panel-label small { color: #e3e7ed; font-size: 10px; }
-    .panel-arrow { margin-left: auto; margin-right: 23px; color: var(--gold-light); font-size: 18px; }
-    .gold-arc { position: absolute; z-index: -1; top: -22px; right: -9px; width: 80%; height: 105%; border: 1px solid var(--gold); border-radius: 49%; transform: rotate(7deg); }
-    .showcase-note { position: absolute; right: 2px; bottom: -19px; color: #9e8125; font-size: 8px; font-weight: 700; letter-spacing: .2em; }
-    .hero-curve { position: absolute; right: -5%; bottom: -58px; width: 110%; height: 90px; border-top: 1px solid var(--gold); border-radius: 50%; transform: rotate(1deg); }
+    .feedback { margin: 8px 0; color: #e3eaf2; font-size: 11px; }
+    .showcase { position: relative; isolation:isolate; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; padding: 8px 8px 23px 0; }
+    .showcase-panel { position: relative; display: flex; min-width: 0; height: 190px; align-items: flex-end; overflow: hidden; border: 1px solid #f3d06b88; border-radius: 15px; background-position: center; background-size: cover; color: white; box-shadow: 0 14px 30px #0004; transition: transform .25s, box-shadow .25s, border-color .25s; }
+    .showcase-panel::before { position: absolute; inset: 0; background: linear-gradient(180deg,#08172c12 5%,#08172ce8 100%); content: ''; transition:background .25s; }
+    .showcase-panel:hover { z-index: 2; transform: translateY(-5px); border-color:var(--gold-light); box-shadow: 0 20px 36px #0006; }
+    .showcase-panel:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 3px; }
+    .panel-index { position: absolute; top: 12px; left: 13px; display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid #ffffff66; border-radius: 50%; background: #08172c99; color: var(--gold-light); font: 600 10px var(--serif); }
+    .panel-label { position: relative; z-index: 1; display: grid; gap: 4px; width: 100%; padding: 0 15px 15px; }
+    .panel-label b { color:#fff; font: 600 14px var(--serif); }
+    .panel-label small { color: #f3d06b; font-size: 9px; font-weight: 700; }
+    .panel-description { max-width: 230px; color: #e3eaf2; font-size: 9px; line-height: 1.5; }
+    .panel-arrow { position: absolute; top: 12px; right: 14px; z-index: 1; color: var(--gold-light); font-size: 17px; }
+    .gold-arc { position: absolute; z-index: -1; top: -15px; right: -5px; width: 80%; height: 105%; border: 1px solid #d4af3766; border-radius: 49%; transform: rotate(7deg); }
+    .showcase-note { position: absolute; right: 2px; bottom: 0; color: #f3d06b; font-size: 8px; font-weight: 700; letter-spacing: .2em; }
+    .hero-curve { position: absolute; right: -5%; bottom: -58px; width: 110%; height: 90px; border-top: 1px solid #d4af3766; border-radius: 50%; transform: rotate(1deg); }
+    .why { background:#f6f7f9; }
     .center-heading { text-align: center; }
     .center-heading .muted { font-size: 13px; }
     .benefits { display: grid; grid-template-columns: repeat(4,1fr); gap: 17px; margin-top: 36px; }
-    .benefit { padding: 23px 20px; }
+    .benefit { padding: 23px 20px; transition:transform .2s,box-shadow .2s; }
+    .benefit:hover { transform:translateY(-4px); box-shadow:0 16px 38px #0a192f12; }
     .benefit-icon { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: #fbf5df; color: #a98719; font-size: 19px; }
     .benefit h3 { margin: 15px 0 7px; color: var(--navy); font: 600 14px var(--serif); }
     .benefit p { margin: 0; color: #778293; font-size: 11px; line-height: 1.7; }
-    .invitation { background: var(--navy); padding: 36px 0; color: #fff; }
+    .invitation { background: linear-gradient(115deg,#08172c,#132b43); padding: 42px 0; color: #fff; }
     .invitation-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
     .invitation h2 { margin: 8px 0 0; font: 500 28px var(--serif); }
     .sr-only { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0; }
-    @media (max-width: 850px) { .hero-layout { grid-template-columns: 1fr 1fr; gap: 25px; } .showcase-panel { height: 90px; } .benefits { grid-template-columns: repeat(2,1fr); } }
-    @media (max-width: 650px) { .hero { padding: 47px 0 68px; } .hero-layout { grid-template-columns: 1fr; } .hero-copy { max-width: 530px; } .showcase { margin: 20px 4px 5px 0; } .showcase-panel { height: 78px; } .benefits { gap: 12px; } .benefit { padding: 17px 14px; } }
-    @media (max-width: 440px) { h1 { font-size: 36px; } .quick-links { gap: 9px 12px; } .invitation-inner { align-items: flex-start; flex-direction: column; } .benefits { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 850px) { .hero-layout { grid-template-columns: 1fr 1fr; gap: 25px; } .showcase { gap: 10px; padding-right: 0; } .showcase-panel { height: 155px; } .panel-label { padding: 0 11px 12px; } .panel-label b { font-size: 12px; } .panel-description { font-size: 8px; } .benefits { grid-template-columns: repeat(2,1fr); } }
+    @media (max-width: 650px) { .hero { padding: 48px 0 68px; } .hero-layout { grid-template-columns: 1fr; gap:28px; } .hero-copy { max-width: 530px; } .showcase { margin: 8px 4px 5px 0; } .showcase-panel { height: 180px; } .panel-label { padding: 0 15px 15px; } .panel-label b { font-size: 14px; } .panel-description { font-size: 9px; } .benefits { gap: 12px; } .benefit { padding: 17px 14px; } }
+    @media (max-width: 440px) { h1 { font-size: 34px; } .invitation-inner { align-items: flex-start; flex-direction: column; } .benefits { grid-template-columns: 1fr 1fr; } .showcase { grid-template-columns: 1fr; gap: 10px; margin-right: 0; } .showcase-panel { height: 125px; border-radius: 10px 24px; } .panel-label { padding-left: 16px; } }
   `]
 })
 export class HomeComponent {
@@ -101,10 +98,10 @@ export class HomeComponent {
   email = '';
   readonly feedback = signal('');
   readonly services = [
-    { name: 'Adventure Tours', caption: 'Find your wild', route: '/adventures', icon: '⌁', image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1000&q=85' },
-    { name: 'Travel', caption: 'The journey, made easy', route: '/travel', icon: '✈', image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=85' },
-    { name: 'Parcel Courier', caption: 'There, with care', route: '/parcel', icon: '▣', image: 'https://images.unsplash.com/photo-1607082349566-187342175e2f?auto=format&fit=crop&w=1000&q=85' },
-    { name: 'Food Delivery', caption: 'A little joy, delivered', route: '/food', icon: '♨', image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1000&q=85' }
+    { name: 'Adventure Tours', caption: 'Find your wild', description: 'Small-group outdoor experiences led by local experts.', route: '/adventures', icon: '⌁', image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1000&q=85' },
+    { name: 'Travel', caption: 'The journey, made easy', description: 'Compare buses, flights and cabs for your next trip.', route: '/travel', icon: '✈', image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=85' },
+    { name: 'Parcel Courier', caption: 'There, with care', description: 'Arrange parcel pickup and delivery with booking updates.', route: '/parcel', icon: '▣', image: 'https://images.unsplash.com/photo-1607082349566-187342175e2f?auto=format&fit=crop&w=1000&q=85' },
+    { name: 'Food Delivery', caption: 'A little joy, delivered', description: 'Discover local meals and have them delivered to you.', route: '/food', icon: '♨', image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1000&q=85' }
   ];
   readonly benefits = [
     { icon: '◎', title: 'One account, all of it', copy: 'A single, seamless experience across every Kenkeen service.' },
