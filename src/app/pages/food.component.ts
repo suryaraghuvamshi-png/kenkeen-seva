@@ -1,0 +1,94 @@
+import { CommonModule } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
+
+interface MenuItem { name: string; description: string; price: number; veg: boolean; }
+interface Restaurant { name: string; cuisine: string; rating: number; eta: string; fee: number; image: string; popular: string[]; menu: MenuItem[]; }
+
+@Component({
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  template: `
+    <section class="service-hero"><div class="container"><span class="eyebrow">A GOOD DAY, MADE DELICIOUS</span><h1>Get Good Food <span class="gold-text">Delivered.</span></h1><p>Local favourites and the meals you’ll come back for, delivered to your door with a little extra care.</p></div></section>
+    <section class="page-section"><div class="container">
+      <div class="food-tools"><div><span class="eyebrow">GOOD THINGS NEAR YOU</span><h2 class="section-title">A table of favourites</h2><p class="muted">Delivering around {{ platform.selectedCity() }}.</p></div><div class="search-tools"><input class="control search-box" [(ngModel)]="searchText" placeholder="Search restaurants or dishes" aria-label="Search restaurants"><div class="diet-filter" role="group" aria-label="Dietary preference"><button *ngFor="let option of foodPreferences" [class.active]="foodPreference === option" (click)="foodPreference = option">{{ option === 'all' ? 'All' : option === 'veg' ? 'Veg' : 'Non-veg' }}</button></div><select class="control rating-filter" [(ngModel)]="minRating" aria-label="Filter by rating"><option [ngValue]="0">Any rating</option><option [ngValue]="4.5">4.5+ rating</option><option [ngValue]="4.7">4.7+ rating</option></select></div></div>
+      <div class="cuisines"><button *ngFor="let cuisine of cuisines" [class.active]="activeCuisine() === cuisine" (click)="activeCuisine.set(cuisine)">{{ cuisine }}</button></div>
+      <div class="restaurant-grid">
+        <article class="restaurant card" *ngFor="let restaurant of filteredRestaurants()">
+          <div class="restaurant-image" [style.background-image]="'url(' + restaurant.image + ')'"><span class="rating">★ {{ restaurant.rating }}</span></div>
+          <div class="restaurant-body"><div class="restaurant-title"><div><h3>{{ restaurant.name }}</h3><p>{{ restaurant.cuisine }}</p></div><span class="eta">{{ restaurant.eta }}</span></div><div class="dish-line"><span>Popular</span>{{ restaurant.popular.join(' · ') }}</div><div class="restaurant-bottom"><span>Delivery ₹{{ restaurant.fee }}</span><button class="btn btn-outline" (click)="openRestaurant(restaurant)">View menu</button></div></div>
+        </article>
+        <p class="empty" *ngIf="filteredRestaurants().length === 0">No matches just yet. Try another dish or cuisine.</p>
+      </div>
+    </div></section>
+    <div class="overlay" *ngIf="selectedRestaurant() as restaurant" (click)="selectedRestaurant.set(null)"><section class="menu-modal card" role="dialog" aria-modal="true" [attr.aria-label]="restaurant.name + ' menu'" (click)="$event.stopPropagation()">
+      <button class="close" (click)="selectedRestaurant.set(null)" aria-label="Close">×</button><div class="menu-head" [style.background-image]="'linear-gradient(90deg,#0a192fcc,#0a192f50),url(' + restaurant.image + ')'"><span class="eyebrow">KENKEEN TABLE</span><h2>{{ restaurant.name }}</h2><p>★ {{ restaurant.rating }} · {{ restaurant.cuisine }} · {{ restaurant.eta }}</p></div>
+      <div class="menu-items"><article *ngFor="let item of restaurant.menu" class="menu-item"><div><span class="food-dot" [class.nonveg]="!item.veg"></span><b>{{ item.name }}</b><p>{{ item.description }}</p><strong>₹{{ item.price }}</strong></div><button (click)="addToCart(item)">Add <span>+</span></button></article></div>
+      <div class="cart-bar" *ngIf="cartItems().length"><span>{{ cartCount() }} item(s) · ₹{{ subtotal() }}</span><button class="btn btn-gold" (click)="placeFoodOrder(restaurant)">Place order →</button></div>
+    </section></div>
+    <button class="floating-cart" *ngIf="cartCount() && !selectedRestaurant()" (click)="cartOpen.set(true)">🛍 {{ cartCount() }} items · ₹{{ subtotal() }}</button>
+    <div class="overlay" *ngIf="cartOpen()" (click)="cartOpen.set(false)"><aside class="cart-drawer card" (click)="$event.stopPropagation()"><button class="close" (click)="cartOpen.set(false)">×</button><span class="eyebrow">YOUR ORDER</span><h2>Your Kenkeen cart</h2><p class="muted">A little happiness is on its way.</p><div class="cart-line" *ngFor="let item of cartItems()"><div><b>{{ item.name }}</b><small>₹{{ item.price }} each</small></div><div class="quantity"><button (click)="changeQuantity(item.name,-1)">−</button>{{ item.quantity }}<button (click)="changeQuantity(item.name,1)">+</button></div></div><div class="bill"><div><span>Subtotal</span><b>₹{{ subtotal() }}</b></div><div><span>Delivery fee</span><b>₹{{ deliveryFee() }}</b></div><div><span>Taxes & packaging</span><b>₹{{ taxes() }}</b></div><div class="bill-total"><span>Total</span><b>₹{{ cartTotal() }}</b></div></div><button class="btn btn-gold checkout" (click)="checkout()">Place order · ₹{{ cartTotal() }}</button></aside></div>
+    <div class="toast" *ngIf="notice()">{{ notice() }}</div>
+  `,
+  styles: [`
+    .food-tools{display:flex;align-items:end;justify-content:space-between;gap:20px}.food-tools .muted{margin:0;font-size:11px}.search-tools{display:flex;align-items:center;gap:9px}.search-box{width:210px;font-size:11px}.rating-filter{width:auto;font-size:11px}.diet-filter{display:flex;border:1px solid var(--line);border-radius:5px;padding:2px}.diet-filter button{border:0;border-radius:3px;background:transparent;padding:7px 8px;color:#667385;font-size:9px;font-weight:700;white-space:nowrap}.diet-filter button.active{background:#f8f2de;color:#8d701b}
+    .cuisines{display:flex;gap:8px;overflow:auto;margin:22px 0;padding-bottom:5px}.cuisines button{flex:0 0 auto;border:1px solid var(--line);border-radius:20px;background:#fff;padding:8px 15px;color:#667385;font-size:10px;font-weight:700}.cuisines button.active{border-color:var(--gold);background:#fbf5df;color:#856914}.restaurant-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.restaurant{overflow:hidden}.restaurant-image{position:relative;height:165px;background-position:center;background-size:cover}.rating{position:absolute;top:12px;right:12px;border-radius:15px;background:#fff;padding:5px 8px;color:#8b6d18;font-size:10px;font-weight:700}.restaurant-body{padding:15px}.restaurant-title{display:flex;justify-content:space-between;gap:8px}.restaurant-title h3{margin:0;color:var(--navy);font:600 15px var(--serif)}.restaurant-title p{margin:5px 0;color:var(--muted);font-size:10px}.eta{align-self:start;border-radius:4px;background:#f1f3f5;padding:5px 7px;color:#526174;font-size:9px;white-space:nowrap}.dish-line{margin:12px 0;border-top:1px solid var(--line);padding-top:10px;color:#778293;font-size:9px}.dish-line span{margin-right:5px;color:#a98719;font-weight:700}.restaurant-bottom{display:flex;align-items:center;justify-content:space-between;color:#697586;font-size:10px}.restaurant-bottom .btn{min-height:32px;padding:0 11px;font-size:9px}.empty{grid-column:1/-1;padding:35px;text-align:center;color:var(--muted)}
+    .overlay{position:fixed;z-index:30;inset:0;display:grid;place-items:center;background:#071323a8;padding:18px}.menu-modal{position:relative;width:min(570px,100%);max-height:90vh;overflow:auto}.menu-head{min-height:150px;background-position:center;background-size:cover;padding:24px;color:white}.menu-head h2{margin:9px 0 4px;font:600 24px var(--serif)}.menu-head p{margin:0;color:#e3e7ed;font-size:10px}.close{position:absolute;z-index:2;top:12px;right:12px;width:32px;height:32px;border:0;border-radius:50%;background:#fff;font-size:22px}.menu-items{padding:5px 22px}.menu-item{display:flex;align-items:center;justify-content:space-between;gap:15px;border-bottom:1px solid var(--line);padding:15px 0}.food-dot{display:inline-block;width:10px;height:10px;margin-right:8px;border:1px solid #338857;vertical-align:1px}.food-dot:not(.nonveg):after{display:block;width:4px;height:4px;margin:2px;border-radius:50%;background:#338857;content:''}.food-dot.nonveg{border-color:#ad4242}.food-dot.nonveg:after{display:block;width:4px;height:4px;margin:2px;border-radius:50%;background:#ad4242;content:''}.menu-item b{color:var(--navy);font-size:12px}.menu-item p{margin:5px 0;color:var(--muted);font-size:10px}.menu-item strong{color:var(--slate);font-size:11px}.menu-item button{border:1px solid #d4af37;border-radius:4px;background:white;padding:7px 13px;color:#8e7018;font-size:10px;font-weight:700}.menu-item button span{margin-left:5px;font-size:14px}.cart-bar{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;background:var(--navy);padding:12px 20px;color:#fff;font-size:11px}
+    .floating-cart{position:fixed;z-index:8;right:22px;bottom:23px;border:0;border-radius:26px;background:var(--navy);padding:14px 20px;color:white;box-shadow:0 8px 25px #0a192f38;font-size:12px;font-weight:700}.cart-drawer{position:absolute;top:0;right:0;width:min(400px,100%);height:100%;overflow:auto;border-radius:12px 0 0 12px;padding:32px 25px}.cart-drawer h2{margin:8px 0;color:var(--navy);font:600 24px var(--serif)}.cart-drawer>.muted{font-size:11px}.cart-line{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:15px 0}.cart-line>div:first-child{display:grid;gap:5px}.cart-line b{color:var(--navy);font-size:11px}.cart-line small{color:var(--muted);font-size:9px}.quantity{display:flex;align-items:center;gap:10px;color:var(--navy);font-size:11px}.quantity button{width:24px;height:24px;border:1px solid var(--line);border-radius:50%;background:white;color:#967619}.bill{margin-top:24px}.bill div{display:flex;justify-content:space-between;padding:8px 0;color:var(--muted);font-size:11px}.bill b{color:var(--slate)}.bill .bill-total{margin-top:7px;border-top:1px solid var(--line);padding-top:15px;color:var(--navy);font-size:14px;font-weight:700}.bill-total b{color:var(--navy);font-size:18px}.checkout{width:100%;margin-top:18px}
+    @media(max-width:880px){.restaurant-grid{grid-template-columns:repeat(2,1fr)}.food-tools{align-items:flex-start;flex-direction:column}.search-tools{width:100%}.search-box{flex:1}}
+    @media(max-width:580px){.restaurant-grid{grid-template-columns:1fr}.search-tools{flex-wrap:wrap}.search-box{flex:1 1 100%;width:100%}.rating-filter{flex:1}.restaurant-image{height:190px}.menu-items{padding:4px 15px}.menu-head{min-height:130px}}
+  `]
+})
+export class FoodComponent {
+  readonly platform = inject(KenkeenPlatformService);
+  readonly activeCuisine = signal('All');
+  readonly selectedRestaurant = signal<Restaurant | null>(null);
+  readonly cartOpen = signal(false);
+  foodPreference: 'all' | 'veg' | 'nonveg' = 'all';
+  searchText = '';
+  minRating = 0;
+  readonly notice = signal('');
+  readonly cuisines = ['All', 'South Indian', 'North Indian', 'Biryani', 'Cafe', 'Chinese', 'Desserts'];
+  readonly foodPreferences: ('all' | 'veg' | 'nonveg')[] = ['all', 'veg', 'nonveg'];
+  readonly restaurants: Restaurant[] = [
+    { name: 'Namma Oota', cuisine: 'South Indian · Karnataka', rating: 4.8, eta: '25–30 min', fee: 29, image: 'https://images.unsplash.com/photo-1630383249896-424e482df921?auto=format&fit=crop&w=900&q=85', popular: ['Masala dosa', 'Filter coffee'], menu: [{ name: 'Mysore masala dosa', description: 'Crisp dosa · house potato palya · chutney', price: 180, veg: true }, { name: 'Ghee podi idli', description: 'Soft idlis · warm ghee · house podi', price: 145, veg: true }, { name: 'Mini thatte idli', description: 'Steamed rice cakes · coconut chutney', price: 120, veg: true }] },
+    { name: 'The Biryani Room', cuisine: 'Biryani · North Indian', rating: 4.7, eta: '30–35 min', fee: 35, image: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=900&q=85', popular: ['Dum biryani', 'Kebabs'], menu: [{ name: 'Hyderabadi chicken dum', description: 'Long grain basmati · slow cooked · raita', price: 289, veg: false }, { name: 'Paneer tikka biryani', description: 'Smoky paneer · saffron rice · salan', price: 249, veg: true }, { name: 'Gulab jamun', description: 'Two warm khoya dumplings', price: 99, veg: true }] },
+    { name: 'Olive & Oak Cafe', cuisine: 'Cafe · Continental', rating: 4.6, eta: '20–25 min', fee: 25, image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=85', popular: ['Sourdough toast', 'Cold brew'], menu: [{ name: 'Truffle mushroom toast', description: 'Sourdough · mushrooms · parmesan', price: 245, veg: true }, { name: 'Classic chicken burger', description: 'Grilled chicken · house sauce · fries', price: 295, veg: false }, { name: 'Cold brew', description: '18-hour steep · served chilled', price: 145, veg: true }] },
+    { name: 'Wok This Way', cuisine: 'Chinese · Asian', rating: 4.5, eta: '35–40 min', fee: 39, image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=900&q=85', popular: ['Hakka noodles', 'Dumplings'], menu: [{ name: 'Chilli garlic noodles', description: 'Wok tossed · greens · chilli oil', price: 210, veg: true }, { name: 'Chicken momos', description: 'Steamed · house chilli dip', price: 225, veg: false }, { name: 'Crispy lotus stem', description: 'Honey chilli glaze · sesame', price: 195, veg: true }] },
+    { name: 'Saffron Table', cuisine: 'North Indian · Mughlai', rating: 4.9, eta: '35–40 min', fee: 29, image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=900&q=85', popular: ['Dal makhani', 'Butter chicken'], menu: [{ name: 'Dal makhani', description: 'Slow simmered overnight · cream', price: 260, veg: true }, { name: 'Butter chicken', description: 'Tandoor roasted · rich makhani sauce', price: 345, veg: false }, { name: 'Garlic naan', description: 'Tandoor baked · garlic butter', price: 75, veg: true }] },
+    { name: 'Sugar & Soul', cuisine: 'Desserts · Cafe', rating: 4.7, eta: '20–25 min', fee: 25, image: 'https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=900&q=85', popular: ['Cheesecake', 'Brownies'], menu: [{ name: 'Baked cheesecake', description: 'New York style · berry compote', price: 220, veg: true }, { name: 'Double chocolate brownie', description: 'Fudgy centre · walnut · sea salt', price: 160, veg: true }, { name: 'Tiramisu cup', description: 'Espresso · mascarpone · cocoa', price: 195, veg: true }] }
+  ];
+  readonly cartItems = this.platform.cart;
+  readonly cartCount = computed(() => this.cartItems().reduce((sum, item) => sum + item.quantity, 0));
+  readonly subtotal = computed(() => this.cartItems().reduce((sum, item) => sum + item.price * item.quantity, 0));
+  readonly deliveryFee = computed(() => this.cartCount() ? 29 : 0);
+  readonly taxes = computed(() => Math.round(this.subtotal() * 0.05));
+  readonly cartTotal = computed(() => this.subtotal() + this.deliveryFee() + this.taxes());
+
+  filteredRestaurants(): Restaurant[] {
+    const term = this.searchText.toLowerCase().trim();
+    return this.restaurants.filter((restaurant) => (this.activeCuisine() === 'All' || restaurant.cuisine.toLowerCase().includes(this.activeCuisine().toLowerCase())) &&
+      restaurant.rating >= Number(this.minRating) && (!term || `${restaurant.name} ${restaurant.cuisine} ${restaurant.popular.join(' ')} ${restaurant.menu.map((item) => item.name).join(' ')}`.toLowerCase().includes(term)) &&
+      (this.foodPreference === 'all' || restaurant.menu.some((item) => this.foodPreference === 'veg' ? item.veg : !item.veg)));
+  }
+  openRestaurant(restaurant: Restaurant): void { this.selectedRestaurant.set(restaurant); }
+  addToCart(item: MenuItem): void {
+    this.platform.cart.update((items) => {
+      const current = items.find((entry) => entry.name === item.name);
+      return current ? items.map((entry) => entry.name === item.name ? { ...entry, quantity: entry.quantity + 1 } : entry) : [...items, { name: item.name, quantity: 1, price: item.price }];
+    });
+  }
+  changeQuantity(name: string, delta: number): void {
+    this.platform.cart.update((items) => items.map((item) => item.name === name ? { ...item, quantity: item.quantity + delta } : item).filter((item) => item.quantity > 0));
+  }
+  placeFoodOrder(restaurant: Restaurant): void { this.selectedRestaurant.set(null); this.cartOpen.set(true); this.notice.set(`${restaurant.name} added to your order.`); setTimeout(() => this.notice.set(''), 2500); }
+  checkout(): void {
+    if (!this.cartItems().length) return;
+    this.platform.addOrder({ type: 'Food', title: 'Your Kenkeen meal', detail: `${this.cartCount()} items · delivery to ${this.platform.selectedCity()}`, amount: this.cartTotal(), status: 'Preparing' });
+    this.platform.cart.set([]);
+    this.cartOpen.set(false);
+    this.notice.set('Order placed! Keep an eye on it in My Bookings.');
+    setTimeout(() => this.notice.set(''), 3500);
+  }
+}
