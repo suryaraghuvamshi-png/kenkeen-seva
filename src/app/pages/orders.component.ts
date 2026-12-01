@@ -18,7 +18,7 @@ import { RouterLink } from '@angular/router';
           <div class="tracking-inline" *ngIf="trackingId() === order.id"><span class="active">✓ Order placed</span><span>Rider assigned</span><span>In transit</span><span>Delivered</span></div>
         </article>
       </div>
-      <ng-template #emptyState><div class="empty card"><div class="empty-crown">♛</div><h3>Your next story starts here.</h3><p>When you book a trip, send a parcel or order something lovely, you’ll find it here.</p><div class="discover-links"><a routerLink="/adventures">Explore adventures</a><a routerLink="/travel">Find a journey</a><a routerLink="/food">Order a favourite</a></div></div></ng-template>
+      <ng-template #emptyState><div class="empty card"><div class="empty-crown">♛</div><h3>Your next story starts here.</h3><p>When you book a trip, send a parcel or order something lovely, you’ll find it here.</p><div class="discover-links"><a routerLink="/adventure">Explore adventures</a><a routerLink="/travel">Find a journey</a><a routerLink="/food">Order a favourite</a></div></div></ng-template>
       <div class="help"><span>Need a hand?</span><a href="mailto:hello@kenkeen.com">We’re right here →</a></div>
     </div></section>
   `,

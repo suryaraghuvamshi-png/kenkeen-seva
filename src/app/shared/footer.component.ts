@@ -15,7 +15,7 @@ import { RouterLink } from '@angular/router';
           <small>KENKEEN SEVA (OPC) PRIVATE LIMITED<br>Made for the journeys that matter.</small>
         </div>
         <div class="service-list">
-          <a routerLink="/adventures"><span>⌁</span><b>Explore the Extraordinary</b><small>Adventure Tours</small></a>
+          <a routerLink="/adventure"><span>⌁</span><b>Explore the Extraordinary</b><small>Adventure Tours</small></a>
           <a routerLink="/travel"><span>✈</span><b>Travel with Ease</b><small>Travel Booking</small></a>
           <a routerLink="/parcel"><span>▣</span><b>Send with Confidence</b><small>Parcel Courier</small></a>
           <a routerLink="/food"><span>♨</span><b>Get Good Food Delivered</b><small>Food Delivery</small></a>

@@ -7,7 +7,7 @@ import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <section class="service-hero"><div class="container parcel-hero-inner"><div><span class="eyebrow">A LITTLE CLOSER, A LITTLE FASTER</span><h1>Send with <span class="gold-text">Confidence.</span></h1><p>From an important document to a thoughtful parcel, send it across town with care and confidence.</p></div><img class="parcel-hero-image" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQXsdHp8rGuzzblc8gUWl5L2igsQhGKSppXBJzbd4sxKA&s=10" alt="Parcel ready for local delivery" loading="lazy"></div></section>
+    <section class="service-hero"><div class="container parcel-hero-inner"><div><span class="eyebrow">A LITTLE CLOSER, A LITTLE FASTER</span><h1>Send with <span class="gold-text">Confidence.</span></h1><p>Whether it's an important document, a personal package, or a business shipment, we make sending parcels simple, safe, and convenient. Enjoy doorstep pickup, careful packaging, secure transportation, real-time tracking, and reliable delivery services. From local deliveries to long-distance shipping, our solutions are designed to meet every need and budget. We ensure your packages reach their destination on time, giving you complete peace of mind with every delivery.</p></div><img class="parcel-hero-image" src="/assets/parcel-hero.png" alt="Courier handing a parcel to a customer" loading="lazy"></div></section>
     <section class="division-overview"><div class="container">
       <article class="definition-card card"><span class="eyebrow">WHAT IS PARCEL COURIER?</span><h2>A careful handoff, door to door.</h2><p>Parcel courier is a pickup and delivery service for sending eligible items between addresses, with clear handling choices and updates from collection through delivery.</p></article>
       <div class="division-gallery" aria-label="Parcel courier photo gallery"><figure *ngFor="let photo of gallery"><img [src]="photo.src" [alt]="photo.alt" loading="lazy"><figcaption>{{ photo.caption }}</figcaption></figure></div>
@@ -80,9 +80,9 @@ export class ParcelComponent {
   readonly trackingStage = signal(0);
   readonly notice = signal('');
   readonly gallery: { src: string; alt: string; caption: string }[] = [
-    { src: 'https://images.unsplash.com/photo-1607082349566-187342175e2f?auto=format&fit=crop&w=1000&q=85', alt: 'A neatly wrapped parcel ready to send', caption: 'Pack with care' },
+    { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQpl4yuS-7HBcJfYot7S7-frGcbHNg7A1VssO7o-xePNA&s=10', alt: 'A neatly wrapped parcel ready to send', caption: 'Pack with care' },
     { src: 'https://images.unsplash.com/photo-1580674285054-bed31e145f59?auto=format&fit=crop&w=900&q=85', alt: 'A courier preparing a delivery', caption: 'Pickup made simple' },
-    { src: 'https://images.unsplash.com/photo-1612832021066-11f8b8081f9e?auto=format&fit=crop&w=900&q=85', alt: 'Packages prepared for shipping', caption: 'On its way' }
+    { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRzd1NXAQqQEK2Sgw8fjzGIv3H7NPEwyMoQ2J5X5sDt3g&s=10', alt: 'Packages prepared for shipping', caption: 'On its way' }
   ];
   readonly hospitalityTiers: { name: string; level: string; pickup: string; handling: string; support: string }[] = [
     { name: 'Budget', level: 'Low service', pickup: 'Drop-off at a nearby point', handling: 'Standard handling and delivery window', support: 'Basic order status updates' },

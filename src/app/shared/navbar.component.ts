@@ -29,14 +29,14 @@ import { KenkeenPlatformService } from './kenkeen-platform.service';
         </div>
         <nav id="main-navigation" class="nav-links" [class.open]="menuOpen()">
           <a routerLink="/" routerLinkActive="active" (click)="menuOpen.set(false)">Home</a>
-          <a routerLink="/adventures" routerLinkActive="active" (click)="menuOpen.set(false)">Adventures</a>
+          <a routerLink="/adventure" routerLinkActive="active" (click)="menuOpen.set(false)">Adventure</a>
           <a routerLink="/travel" routerLinkActive="active" (click)="menuOpen.set(false)">Travel</a>
           <a routerLink="/parcel" routerLinkActive="active" (click)="menuOpen.set(false)">Parcel</a>
           <a routerLink="/food" routerLinkActive="active" (click)="menuOpen.set(false)">Food</a>
           <a class="bookings-link" routerLink="/orders" (click)="menuOpen.set(false)">My Bookings <span *ngIf="platform.orderCount()">{{ platform.orderCount() }}</span></a>
         </nav>
       </div>
-      <div class="launch-strip"><span>✦</span> A new experience is on the way <span class="strip-dot"></span> Join us at launch</div>
+      <!-- <div class="launch-strip"><span>✦</span> A new experience is on the way <span class="strip-dot"></span> Join us at launch</div> -->
     </header>
   `,
   styles: [`

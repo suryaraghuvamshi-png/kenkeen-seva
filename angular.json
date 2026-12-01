@@ -20,7 +20,7 @@
             "inlineStyleLanguage": "scss",
             "assets": [
               {
-                "glob": "home-hero-background.png",
+                "glob": "*.png",
                 "input": "src/assets",
                 "output": "/assets/"
               }

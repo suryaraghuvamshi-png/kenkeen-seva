@@ -10,7 +10,7 @@ interface Restaurant { name: string; cuisine: string; rating: number; eta: strin
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <section class="service-hero"><div class="container"><span class="eyebrow">A GOOD DAY, MADE DELICIOUS</span><h1>Get Good Food <span class="gold-text">Delivered.</span></h1><p>Local favourites and the meals you’ll come back for, delivered to your door with a little extra care.</p></div></section>
+    <section class="service-hero"><div class="container"><span class="eyebrow">A GOOD DAY, MADE DELICIOUS</span><h1>Get Good Food <span class="gold-text">Delivered.</span></h1><p>Enjoy delicious meals from your favourite restaurants, delivered fresh to your doorstep. Explore a variety of cuisines, discover new flavours, and experience convenient, quick, and reliable food delivery anytime you crave something special.</p></div></section>
     <section class="division-overview"><div class="container">
       <article class="definition-card card"><span class="eyebrow">WHAT IS FOOD DELIVERY?</span><h2>Good meals, brought to you.</h2><p>Food delivery connects you with local restaurants so you can discover dishes, place an order and enjoy a prepared meal at home or work.</p></article>
       <div class="division-gallery" aria-label="Food delivery photo gallery"><figure *ngFor="let photo of gallery"><img [src]="photo.src" [alt]="photo.alt" loading="lazy"><figcaption>{{ photo.caption }}</figcaption></figure></div>
@@ -69,16 +69,331 @@ export class FoodComponent {
     { name: 'Standard', level: 'Mid comfort', meal: 'Wider menus and freshly prepared choices', preparation: 'Careful packing to help keep food fresh', support: 'Reliable delivery with order assistance' },
     { name: 'Luxury', level: 'High comfort', meal: 'Premium menus and chef-led specials', preparation: 'Restaurant-grade presentation and insulated packing', support: 'Priority delivery and attentive support' }
   ];
-  readonly cuisines = ['All', 'South Indian', 'North Indian', 'Biryani', 'Cafe', 'Chinese', 'Desserts'];
+  // readonly cuisines = ['All', 'South Indian', 'North Indian', 'Biryani', 'Cafe', 'Chinese', 'Desserts'];
+  readonly cuisines = [
+  'All',
+  'South Indian',
+  'North Indian',
+  'Biryani',
+  'Street Food',
+  'Seafood',
+  'Chinese',
+  'Italian',
+  'Asian',
+  'Mexican',
+  'Lebanese',
+  'Fast Food',
+  'Healthy',
+  'Cafe',
+  'Desserts',
+  'Beverages'
+];
   readonly foodPreferences: ('all' | 'veg' | 'nonveg')[] = ['all', 'veg', 'nonveg'];
+  // readonly restaurants: Restaurant[] = [
+  //   { name: 'Namma Oota', cuisine: 'South Indian · Karnataka', rating: 4.8, eta: '25–30 min', fee: 29, image: 'https://images.unsplash.com/photo-1630383249896-424e482df921?auto=format&fit=crop&w=900&q=85', popular: ['Masala dosa', 'Filter coffee'], menu: [{ name: 'Mysore masala dosa', description: 'Crisp dosa · house potato palya · chutney', price: 180, veg: true }, { name: 'Ghee podi idli', description: 'Soft idlis · warm ghee · house podi', price: 145, veg: true }, { name: 'Mini thatte idli', description: 'Steamed rice cakes · coconut chutney', price: 120, veg: true }] },
+  //   { name: 'The Biryani Room', cuisine: 'Biryani · North Indian', rating: 4.7, eta: '30–35 min', fee: 35, image: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=900&q=85', popular: ['Dum biryani', 'Kebabs'], menu: [{ name: 'Hyderabadi chicken dum', description: 'Long grain basmati · slow cooked · raita', price: 289, veg: false }, { name: 'Paneer tikka biryani', description: 'Smoky paneer · saffron rice · salan', price: 249, veg: true }, { name: 'Gulab jamun', description: 'Two warm khoya dumplings', price: 99, veg: true }] },
+  //   { name: 'Olive & Oak Cafe', cuisine: 'Cafe · Continental', rating: 4.6, eta: '20–25 min', fee: 25, image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=85', popular: ['Sourdough toast', 'Cold brew'], menu: [{ name: 'Truffle mushroom toast', description: 'Sourdough · mushrooms · parmesan', price: 245, veg: true }, { name: 'Classic chicken burger', description: 'Grilled chicken · house sauce · fries', price: 295, veg: false }, { name: 'Cold brew', description: '18-hour steep · served chilled', price: 145, veg: true }] },
+  //   { name: 'Wok This Way', cuisine: 'Chinese · Asian', rating: 4.5, eta: '35–40 min', fee: 39, image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=900&q=85', popular: ['Hakka noodles', 'Dumplings'], menu: [{ name: 'Chilli garlic noodles', description: 'Wok tossed · greens · chilli oil', price: 210, veg: true }, { name: 'Chicken momos', description: 'Steamed · house chilli dip', price: 225, veg: false }, { name: 'Crispy lotus stem', description: 'Honey chilli glaze · sesame', price: 195, veg: true }] },
+  //   { name: 'Saffron Table', cuisine: 'North Indian · Mughlai', rating: 4.9, eta: '35–40 min', fee: 29, image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=900&q=85', popular: ['Dal makhani', 'Butter chicken'], menu: [{ name: 'Dal makhani', description: 'Slow simmered overnight · cream', price: 260, veg: true }, { name: 'Butter chicken', description: 'Tandoor roasted · rich makhani sauce', price: 345, veg: false }, { name: 'Garlic naan', description: 'Tandoor baked · garlic butter', price: 75, veg: true }] },
+  //   { name: 'Sugar & Soul', cuisine: 'Desserts · Cafe', rating: 4.7, eta: '20–25 min', fee: 25, image: 'https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=900&q=85', popular: ['Cheesecake', 'Brownies'], menu: [{ name: 'Baked cheesecake', description: 'New York style · berry compote', price: 220, veg: true }, { name: 'Double chocolate brownie', description: 'Fudgy centre · walnut · sea salt', price: 160, veg: true }, { name: 'Tiramisu cup', description: 'Espresso · mascarpone · cocoa', price: 195, veg: true }] }
+  // ];
   readonly restaurants: Restaurant[] = [
-    { name: 'Namma Oota', cuisine: 'South Indian · Karnataka', rating: 4.8, eta: '25–30 min', fee: 29, image: 'https://images.unsplash.com/photo-1630383249896-424e482df921?auto=format&fit=crop&w=900&q=85', popular: ['Masala dosa', 'Filter coffee'], menu: [{ name: 'Mysore masala dosa', description: 'Crisp dosa · house potato palya · chutney', price: 180, veg: true }, { name: 'Ghee podi idli', description: 'Soft idlis · warm ghee · house podi', price: 145, veg: true }, { name: 'Mini thatte idli', description: 'Steamed rice cakes · coconut chutney', price: 120, veg: true }] },
-    { name: 'The Biryani Room', cuisine: 'Biryani · North Indian', rating: 4.7, eta: '30–35 min', fee: 35, image: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=900&q=85', popular: ['Dum biryani', 'Kebabs'], menu: [{ name: 'Hyderabadi chicken dum', description: 'Long grain basmati · slow cooked · raita', price: 289, veg: false }, { name: 'Paneer tikka biryani', description: 'Smoky paneer · saffron rice · salan', price: 249, veg: true }, { name: 'Gulab jamun', description: 'Two warm khoya dumplings', price: 99, veg: true }] },
-    { name: 'Olive & Oak Cafe', cuisine: 'Cafe · Continental', rating: 4.6, eta: '20–25 min', fee: 25, image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=85', popular: ['Sourdough toast', 'Cold brew'], menu: [{ name: 'Truffle mushroom toast', description: 'Sourdough · mushrooms · parmesan', price: 245, veg: true }, { name: 'Classic chicken burger', description: 'Grilled chicken · house sauce · fries', price: 295, veg: false }, { name: 'Cold brew', description: '18-hour steep · served chilled', price: 145, veg: true }] },
-    { name: 'Wok This Way', cuisine: 'Chinese · Asian', rating: 4.5, eta: '35–40 min', fee: 39, image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=900&q=85', popular: ['Hakka noodles', 'Dumplings'], menu: [{ name: 'Chilli garlic noodles', description: 'Wok tossed · greens · chilli oil', price: 210, veg: true }, { name: 'Chicken momos', description: 'Steamed · house chilli dip', price: 225, veg: false }, { name: 'Crispy lotus stem', description: 'Honey chilli glaze · sesame', price: 195, veg: true }] },
-    { name: 'Saffron Table', cuisine: 'North Indian · Mughlai', rating: 4.9, eta: '35–40 min', fee: 29, image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=900&q=85', popular: ['Dal makhani', 'Butter chicken'], menu: [{ name: 'Dal makhani', description: 'Slow simmered overnight · cream', price: 260, veg: true }, { name: 'Butter chicken', description: 'Tandoor roasted · rich makhani sauce', price: 345, veg: false }, { name: 'Garlic naan', description: 'Tandoor baked · garlic butter', price: 75, veg: true }] },
-    { name: 'Sugar & Soul', cuisine: 'Desserts · Cafe', rating: 4.7, eta: '20–25 min', fee: 25, image: 'https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=900&q=85', popular: ['Cheesecake', 'Brownies'], menu: [{ name: 'Baked cheesecake', description: 'New York style · berry compote', price: 220, veg: true }, { name: 'Double chocolate brownie', description: 'Fudgy centre · walnut · sea salt', price: 160, veg: true }, { name: 'Tiramisu cup', description: 'Espresso · mascarpone · cocoa', price: 195, veg: true }] }
-  ];
+  {
+    name: 'Namma Oota',
+    cuisine: 'South Indian · Karnataka',
+    rating: 4.8,
+    eta: '25–30 min',
+    fee: 29,
+    image: 'https://images.unsplash.com/photo-1630383249896-424e482df921?auto=format&fit=crop&w=900&q=85',
+    popular: ['Masala dosa', 'Filter coffee'],
+    menu: [
+      { name: 'Mysore masala dosa', description: 'Crisp dosa · house potato palya · chutney', price: 180, veg: true },
+      { name: 'Ghee podi idli', description: 'Soft idlis · warm ghee · house podi', price: 145, veg: true },
+      { name: 'Mini thatte idli', description: 'Steamed rice cakes · coconut chutney', price: 120, veg: true }
+    ]
+  },
+  {
+    name: 'The Biryani Room',
+    cuisine: 'Biryani · North Indian',
+    rating: 4.7,
+    eta: '30–35 min',
+    fee: 35,
+    image: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=900&q=85',
+    popular: ['Dum biryani', 'Kebabs'],
+    menu: [
+      { name: 'Hyderabadi chicken dum', description: 'Long grain basmati · slow cooked · raita', price: 289, veg: false },
+      { name: 'Paneer tikka biryani', description: 'Smoky paneer · saffron rice · salan', price: 249, veg: true },
+      { name: 'Gulab jamun', description: 'Two warm khoya dumplings', price: 99, veg: true }
+    ]
+  },
+  {
+    name: 'Olive & Oak Cafe',
+    cuisine: 'Cafe · Continental',
+    rating: 4.6,
+    eta: '20–25 min',
+    fee: 25,
+    image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=85',
+    popular: ['Sourdough toast', 'Cold brew'],
+    menu: [
+      { name: 'Truffle mushroom toast', description: 'Sourdough · mushrooms · parmesan', price: 245, veg: true },
+      { name: 'Classic chicken burger', description: 'Grilled chicken · house sauce · fries', price: 295, veg: false },
+      { name: 'Cold brew', description: '18-hour steep · served chilled', price: 145, veg: true }
+    ]
+  },
+  {
+    name: 'Wok This Way',
+    cuisine: 'Chinese · Asian',
+    rating: 4.5,
+    eta: '35–40 min',
+    fee: 39,
+    image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=900&q=85',
+    popular: ['Hakka noodles', 'Dumplings'],
+    menu: [
+      { name: 'Chilli garlic noodles', description: 'Wok tossed · greens · chilli oil', price: 210, veg: true },
+      { name: 'Chicken momos', description: 'Steamed · house chilli dip', price: 225, veg: false },
+      { name: 'Crispy lotus stem', description: 'Honey chilli glaze · sesame', price: 195, veg: true }
+    ]
+  },
+  {
+    name: 'Saffron Table',
+    cuisine: 'North Indian · Mughlai',
+    rating: 4.9,
+    eta: '35–40 min',
+    fee: 29,
+    image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=900&q=85',
+    popular: ['Dal makhani', 'Butter chicken'],
+    menu: [
+      { name: 'Dal makhani', description: 'Slow simmered overnight · cream', price: 260, veg: true },
+      { name: 'Butter chicken', description: 'Tandoor roasted · rich makhani sauce', price: 345, veg: false },
+      { name: 'Garlic naan', description: 'Tandoor baked · garlic butter', price: 75, veg: true }
+    ]
+  },
+  {
+    name: 'Sugar & Soul',
+    cuisine: 'Desserts · Cafe',
+    rating: 4.7,
+    eta: '20–25 min',
+    fee: 25,
+    image: 'https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=900&q=85',
+    popular: ['Cheesecake', 'Brownies'],
+    menu: [
+      { name: 'Baked cheesecake', description: 'New York style · berry compote', price: 220, veg: true },
+      { name: 'Double chocolate brownie', description: 'Fudgy centre · walnut · sea salt', price: 160, veg: true },
+      { name: 'Tiramisu cup', description: 'Espresso · mascarpone · cocoa', price: 195, veg: true }
+    ]
+  },
+  {
+    name: 'Coastal Spice',
+    cuisine: 'Seafood · Mangalorean',
+    rating: 4.8,
+    eta: '35–45 min',
+    fee: 39,
+    image: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=900&q=85',
+    popular: ['Chicken ghee roast', 'Neer dosa'],
+    menu: [
+      { name: 'Chicken ghee roast', description: 'Kundapur spices · roasted in pure ghee', price: 325, veg: false },
+      { name: 'Neer dosa (4 pcs)', description: 'Lacy rice crepes · coconut milk chutney', price: 110, veg: true },
+      { name: 'Anjal tawa fry', description: 'Kingfish slice · red chilli masala · lemon', price: 410, veg: false }
+    ]
+  },
+  {
+    name: 'Bombay Chaat House',
+    cuisine: 'Street Food · Chaat',
+    rating: 4.6,
+    eta: '20–25 min',
+    fee: 19,
+    image: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=900&q=85',
+    popular: ['Pani puri', 'Pav bhaji'],
+    menu: [
+      { name: 'Butter pav bhaji', description: 'Spiced mashed veggies · toasted ladi pav', price: 165, veg: true },
+      { name: 'Dahi puri platter', description: 'Crisp puris · chilled yogurt · tamarind chutney', price: 120, veg: true },
+      { name: 'Vada pav duo', description: 'Spiced potato fritter · dry garlic chutney', price: 95, veg: true }
+    ]
+  },
+  {
+    name: 'La Piazza Woodfire',
+    cuisine: 'Italian · Pizza',
+    rating: 4.7,
+    eta: '30–40 min',
+    fee: 35,
+    image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=900&q=85',
+    popular: ['Margherita pizza', 'Pesto pasta'],
+    menu: [
+      { name: 'Classic margherita (11")', description: 'San Marzano tomato · fresh mozzarella · basil', price: 340, veg: true },
+      { name: 'Smoked chicken pepperoni', description: 'Woodfired crust · mozzarella · jalapeños', price: 420, veg: false },
+      { name: 'Penne basil pesto', description: 'Creamy pine nut pesto · cherry tomatoes · parmesan', price: 310, veg: true }
+    ]
+  },
+  {
+    name: 'Taco Fiesta',
+    cuisine: 'Mexican · Tex-Mex',
+    rating: 4.5,
+    eta: '25–35 min',
+    fee: 29,
+    image: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=900&q=85',
+    popular: ['Burrito bowl', 'Loaded nachos'],
+    menu: [
+      { name: 'Chipotle paneer burrito bowl', description: 'Cilantro rice · black beans · salsa · sour cream', price: 275, veg: true },
+      { name: 'Grilled chicken soft tacos', description: 'Three corn tortillas · pico de gallo · guacamole', price: 295, veg: false },
+      { name: 'Loaded cheese nachos', description: 'Tortilla chips · warm queso · olives · jalapeños', price: 225, veg: true }
+    ]
+  },
+  {
+    name: 'Green Bowl Kitchen',
+    cuisine: 'Healthy · Salads',
+    rating: 4.8,
+    eta: '20–30 min',
+    fee: 25,
+    image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85',
+    popular: ['Quinoa salad', 'Avocado toast'],
+    menu: [
+      { name: 'Mediterranean quinoa bowl', description: 'Tri-color quinoa · feta · olives · lemon herb dressing', price: 265, veg: true },
+      { name: 'Herb grilled chicken salad', description: 'Baby spinach · avocado · roasted seeds · vinaigrette', price: 310, veg: false },
+      { name: 'Cold-pressed green detox', description: 'Kale · cucumber · green apple · ginger', price: 155, veg: true }
+    ]
+  },
+  {
+    name: 'Malabar Express',
+    cuisine: 'Kerala · South Indian',
+    rating: 4.7,
+    eta: '30–40 min',
+    fee: 35,
+    image: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=900&q=85',
+    popular: ['Malabar parotta', 'Appam & stew'],
+    menu: [
+      { name: 'Appam with veg stew', description: 'Two fluffy hoppers · coconut milk vegetable stew', price: 195, veg: true },
+      { name: 'Malabar chicken curry & parotta', description: 'Flaky layered parottas · roasted coconut gravy', price: 285, veg: false },
+      { name: 'Avial & matta rice meal', description: 'Red rice · mixed veggies in coconut · papadam', price: 220, veg: true }
+    ]
+  },
+  {
+    name: 'Pind Da Swad',
+    cuisine: 'Punjabi · Tandoor',
+    rating: 4.6,
+    eta: '30–40 min',
+    fee: 29,
+    image: 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=900&q=85',
+    popular: ['Chole bhature', 'Paneer tikka'],
+    menu: [
+      { name: 'Amritsari chole bhature', description: 'Spiced chickpea curry · two fluffy bhature · pickle', price: 190, veg: true },
+      { name: 'Tandoori soya chaap', description: 'Chargrilled · mint chutney · pickled onions', price: 235, veg: true },
+      { name: 'Patiala lassi', description: 'Thick churned sweet yogurt · malai topping', price: 115, veg: true }
+    ]
+  },
+  {
+    name: 'Tokyo Bento & Ramen',
+    cuisine: 'Japanese · Asian',
+    rating: 4.8,
+    eta: '35–45 min',
+    fee: 45,
+    image: 'https://images.unsplash.com/photo-1557872943-16a5ac26437e?auto=format&fit=crop&w=900&q=85',
+    popular: ['Miso ramen', 'Sushi rolls'],
+    menu: [
+      { name: 'Spicy chicken tonkotsu ramen', description: 'Rich broth · handmade noodles · soft egg · nori', price: 395, veg: false },
+      { name: 'Crispy avocado uramaki (8 pcs)', description: 'Sushi rice · avocado · cucumber · toasted sesame', price: 345, veg: true },
+      { name: 'Pan-seared veg gyoza', description: 'Six dumplings · soy ginger dipping sauce', price: 240, veg: true }
+    ]
+  },
+  {
+    name: 'Royal Thali Ghar',
+    cuisine: 'Rajasthani · Gujarati',
+    rating: 4.7,
+    eta: '30–35 min',
+    fee: 29,
+    image: 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?auto=format&fit=crop&w=900&q=85',
+    popular: ['Maharaja thali', 'Dal baati churma'],
+    menu: [
+      { name: 'Dal baati churma', description: 'Baked wheat baatis · panchmel dal · sweet churma', price: 275, veg: true },
+      { name: 'Gatte ki sabzi & phulka', description: 'Gram flour dumplings in yogurt gravy · 4 rotis', price: 215, veg: true },
+      { name: 'Kesar chaas', description: 'Chilled spiced buttermilk · roasted cumin · saffron', price: 85, veg: true }
+    ]
+  },
+  {
+    name: 'Smash & Stack Burgers',
+    cuisine: 'American · Fast Food',
+    rating: 4.5,
+    eta: '25–30 min',
+    fee: 25,
+    image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=85',
+    popular: ['Double smash burger', 'Peri-peri fries'],
+    menu: [
+      { name: 'Double chicken smash burger', description: 'Seared patties · cheddar · caramelized onions · brioche', price: 285, veg: false },
+      { name: 'Crispy paneer crunch burger', description: 'Spiced paneer patty · chipotle mayo · lettuce', price: 235, veg: true },
+      { name: 'Peri-peri crinkle fries', description: 'Crispy fries · house peri-peri seasoning · cheese dip', price: 135, veg: true }
+    ]
+  },
+  {
+    name: 'Al-Baik Shawarma & Grill',
+    cuisine: 'Lebanese · Arabian',
+    rating: 4.6,
+    eta: '25–35 min',
+    fee: 29,
+    image: 'https://images.unsplash.com/photo-1529006557810-274b9b2fc783?auto=format&fit=crop&w=900&q=85',
+    popular: ['Chicken shawarma', 'Hummus platter'],
+    menu: [
+      { name: 'Classic chicken shawarma roll', description: 'Spit-roasted chicken · toum garlic sauce · kuboos', price: 175, veg: false },
+      { name: 'Falafel & hummus pita wrap', description: 'Crispy chickpea falafel · tahini · pickled turnips', price: 165, veg: true },
+      { name: 'Mezze platter', description: 'Hummus · baba ganoush · falafel · warm pita', price: 280, veg: true }
+    ]
+  },
+  {
+    name: 'Donne Biryani Mane',
+    cuisine: 'Karnataka · Biryani',
+    rating: 4.8,
+    eta: '25–35 min',
+    fee: 29,
+    image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=900&q=85',
+    popular: ['Nati chicken biryani', 'Kshatriya kabab'],
+    menu: [
+      { name: 'Nati style chicken donne biryani', description: 'Jeera samba rice · fresh coriander masala · raita', price: 255, veg: false },
+      { name: 'Mutton donne biryani', description: 'Tender mutton · aromatic seeraga samba · sherva', price: 335, veg: false },
+      { name: 'Mushroom pepper dry', description: 'Button mushrooms · crushed black pepper · curry leaves', price: 195, veg: true }
+    ]
+  },
+  {
+    name: 'Bangkok Street Wok',
+    cuisine: 'Thai · Southeast Asian',
+    rating: 4.7,
+    eta: '35–45 min',
+    fee: 39,
+    image: 'https://images.unsplash.com/photo-1559314809-0d155014e29e?auto=format&fit=crop&w=900&q=85',
+    popular: ['Pad Thai', 'Thai green curry'],
+    menu: [
+      { name: 'Veg Pad Thai noodles', description: 'Flat rice noodles · tamarind glaze · crushed peanuts', price: 265, veg: true },
+      { name: 'Thai green curry with jasmine rice', description: 'Coconut milk · Thai basil · chicken · steamed rice', price: 325, veg: false },
+      { name: 'Mango sticky rice', description: 'Sweet coconut sticky rice · fresh Alphonso slices', price: 210, veg: true }
+    ]
+  },
+  {
+    name: 'Chai & Samosa Co.',
+    cuisine: 'Beverages · Snacks',
+    rating: 4.6,
+    eta: '15–25 min',
+    fee: 15,
+    image: 'https://images.unsplash.com/photo-1571934811356-5cc061b6821f?auto=format&fit=crop&w=900&q=85',
+    popular: ['Adrak chai flask', 'Punjabi samosa'],
+    menu: [
+      { name: 'Adrak elaichi chai (Serves 2)', description: 'Fresh ginger & cardamom tea in insulated flask', price: 125, veg: true },
+      { name: 'Aloo matar samosa (2 pcs)', description: 'Flaky pastry · spiced potato filling · tamarind chutney', price: 80, veg: true },
+      { name: 'Bun maska', description: 'Soft sweet bun · generous whipped white butter', price: 75, veg: true }
+    ]
+  },
+  {
+    name: 'Gelato & Waffle Bar',
+    cuisine: 'Ice Cream · Desserts',
+    rating: 4.8,
+    eta: '20–30 min',
+    fee: 25,
+    image: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=900&q=85',
+    popular: ['Belgian waffle', 'Hazelnut gelato'],
+    menu: [
+      { name: 'Belgian dark chocolate waffle', description: 'Crisp waffle · melted couverture chocolate · vanilla scoop', price: 210, veg: true },
+      { name: 'Roasted hazelnut gelato tub', description: 'Artisanal Italian gelato · roasted Piedmont hazelnuts', price: 245, veg: true },
+      { name: 'Biscoff lotus sundae', description: 'Vanilla bean gelato · Biscoff spread · biscuit crumble', price: 230, veg: true }
+    ]
+  }
+];
+
   readonly cartItems = this.platform.cart;
   readonly cartCount = computed(() => this.cartItems().reduce((sum, item) => sum + item.quantity, 0));
   readonly subtotal = computed(() => this.cartItems().reduce((sum, item) => sum + item.price * item.quantity, 0));

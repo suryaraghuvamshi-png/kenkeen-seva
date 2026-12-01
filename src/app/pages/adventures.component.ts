@@ -21,7 +21,7 @@ interface Tour {
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <section class="service-hero"><div class="container"><span class="eyebrow">GO BEYOND THE EVERYDAY</span><h1>Explore the <span class="gold-text">Extraordinary.</span></h1><p>Small-group adventures, carefully planned by people who know the trail. All you need to bring is your sense of wonder.</p></div></section>
+    <section class="service-hero adventure-hero"><div class="container"><span class="eyebrow">GO BEYOND THE EVERYDAY</span><h1>Explore the <span class="gold-text">Extraordinary.</span></h1><p>Discover breathtaking destinations, exciting adventures, and unforgettable travel experiences. From peaceful getaways to thrilling outdoor activities, we bring you carefully planned journeys, comfortable stays, and personalized services. All you need to do is choose your destination and enjoy every moment.</p></div></section>
     <section class="division-overview"><div class="container">
       <article class="definition-card card"><span class="eyebrow">WHAT IS AN ADVENTURE TOUR?</span><h2>Go further, with a plan.</h2><p>An adventure tour is a guided outdoor experience that pairs active exploration with local expertise, suitable equipment and thoughtful safety planning.</p></article>
       <div class="division-gallery" aria-label="Adventure tour photo gallery"><figure *ngFor="let photo of gallery"><img [src]="photo.src" [alt]="photo.alt" loading="lazy"><figcaption>{{ photo.caption }}</figcaption></figure></div>
@@ -75,6 +75,7 @@ interface Tour {
     <div class="toast" *ngIf="notice()">{{ notice() }}</div>
   `,
   styles: [`
+    .adventure-hero{background:linear-gradient(90deg,#0a192fe8 0%,#0a192fc2 48%,#0a192f2b 100%),url('/assets/adventure-hero.png') center / cover no-repeat}
     .division-overview{padding:42px 0 0}.definition-card{border-left:4px solid var(--gold);padding:22px 26px}.definition-card h2{margin:8px 0;color:var(--navy);font:600 24px var(--serif)}.definition-card p{max-width:780px;margin:0;color:var(--muted);font-size:13px;line-height:1.75}
     .division-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin:22px 0 42px}.division-gallery figure{position:relative;height:205px;overflow:hidden;margin:0;border-radius:8px;background:#e8edf0}.division-gallery img{width:100%;height:100%;object-fit:cover}.division-gallery figcaption{position:absolute;right:0;bottom:0;left:0;background:linear-gradient(transparent,#071323c9);padding:25px 14px 12px;color:#fff;font-size:11px;font-weight:700}
     .tier-section{padding-bottom:10px}.tier-heading{margin-bottom:18px}.tier-heading .section-title{margin-bottom:5px}.tier-heading p{margin:0;color:var(--muted);font-size:12px}.tier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.tier-card{padding:18px}.tier-level{color:#9a7a12;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}.tier-card h3{margin:7px 0 14px;color:var(--navy);font:600 17px var(--serif)}.tier-card dl{margin:0}.tier-card dl div{display:grid;grid-template-columns:105px 1fr;gap:8px;border-top:1px solid var(--line);padding:9px 0}.tier-card dt{color:#8791a0;font-size:10px}.tier-card dd{margin:0;color:var(--slate);font-size:10px;line-height:1.5}
