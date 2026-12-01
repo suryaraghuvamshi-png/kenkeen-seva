@@ -1,12 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { KenkeenPlatformService } from './kenkeen-platform.service';
 
 @Component({
   selector: 'ks-navbar',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive],
+  imports: [CommonModule, FormsModule, RouterLink, RouterLinkActive],
   template: `
     <header class="topbar">
       <div class="container nav-inner">
@@ -15,12 +16,12 @@ import { KenkeenPlatformService } from './kenkeen-platform.service';
           <span><strong>KENKEEN SEVA</strong><small>(OPC) PRIVATE LIMITED</small></span>
         </a>
         <div class="nav-controls">
-          <label class="city-select" aria-label="Select city">
+          <!-- <label class="city-select">
             <span>⌖</span>
-            <select [value]="platform.selectedCity()" (change)="changeCity($event)">
+            <select name="headerCity" aria-label="Select your city" [ngModel]="platform.selectedCity()" (ngModelChange)="changeCity($event)">
               <option *ngFor="let city of platform.cities" [value]="city">{{ city }}</option>
             </select>
-          </label>
+          </label> -->
           <button class="menu-toggle" type="button" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()" aria-controls="main-navigation" [attr.aria-label]="menuOpen() ? 'Close menu' : 'Open menu'">
             <span aria-hidden="true">{{ menuOpen() ? '✕' : '☰' }}</span>
             <span class="sr-only">Toggle menu</span>
@@ -52,7 +53,8 @@ import { KenkeenPlatformService } from './kenkeen-platform.service';
     .bookings-link span { display: inline-grid; place-items: center; min-width: 17px; height: 17px; margin-left: 3px; border-radius: 50%; background: var(--gold); color: var(--navy); font-size: 10px; }
     .nav-controls { display: flex; align-items: center; gap: 12px; }
     .city-select { display: flex; align-items: center; gap: 4px; color: #a98719; }
-    .city-select select { max-width: 112px; border: 0; background: transparent; color: var(--navy); font-size: 12px; font-weight: 700; outline: none; }
+    .city-select select { min-height: 40px; max-width: 112px; border: 1px solid #e7eaf0; border-radius: 5px; background: #fff; padding: 0 7px; color: var(--navy); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .city-select select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
     .menu-toggle { display: none; width: 44px; height: 44px; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--navy); font-size: 22px; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
     .launch-strip { display: flex; min-height: 30px; align-items: center; justify-content: center; gap: 9px; background: var(--navy); color: #e4e9ef; font-size: 10px; letter-spacing: .04em; }
@@ -71,7 +73,7 @@ import { KenkeenPlatformService } from './kenkeen-platform.service';
       .brand-mark { width: 44px; height: 44px; flex-basis: 44px; }
       .brand strong { font-size: 12px; }
       .brand small { margin-top: 3px; font-size: 6.5px; }
-      .city-select select { max-width: 74px; font-size: 11px; }
+      .city-select select { max-width: 100px; font-size: 11px; }
       .launch-strip { min-height: 28px; padding: 5px 8px; text-align: center; font-size: 8.5px; }
     }
     @media (max-width: 360px) {
@@ -79,7 +81,7 @@ import { KenkeenPlatformService } from './kenkeen-platform.service';
       .brand strong { font-size: 11px; }
       .brand small { display: none; }
       .city-select > span { display: none; }
-      .city-select select { max-width: 62px; }
+      .city-select select { max-width: 82px; }
     }
   `]
 })
@@ -87,7 +89,7 @@ export class NavbarComponent {
   readonly platform = inject(KenkeenPlatformService);
   readonly menuOpen = signal(false);
 
-  changeCity(event: Event): void {
-    this.platform.setCity((event.target as HTMLSelectElement).value);
+  changeCity(city: string): void {
+    this.platform.setCity(city);
   }
 }

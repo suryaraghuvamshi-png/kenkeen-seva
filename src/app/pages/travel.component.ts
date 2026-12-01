@@ -10,6 +10,11 @@ type TravelMode = 'Luxury buses' | 'Flights' | 'Outstation cabs';
   imports: [CommonModule, FormsModule],
   template: `
     <section class="service-hero"><div class="container"><span class="eyebrow">THE JOURNEY IS YOURS</span><h1>Travel with <span class="gold-text">Ease.</span></h1><p>Thoughtful travel, from the first search to the final mile. Pick your way to go and we’ll take it from here.</p></div></section>
+    <section class="division-overview"><div class="container">
+      <article class="definition-card card"><span class="eyebrow">WHAT IS KENKEEN TRAVEL?</span><h2>One place for the whole journey.</h2><p>Travel brings your transport choices and trip planning together, helping you compare routes, book buses, flights or cabs, and keep the details close at hand.</p></article>
+      <div class="division-gallery" aria-label="Travel photo gallery"><figure *ngFor="let photo of gallery"><img [src]="photo.src" [alt]="photo.alt" loading="lazy"><figcaption>{{ photo.caption }}</figcaption></figure></div>
+      <!-- <section class="tier-section" aria-labelledby="travel-tiers"><div class="tier-heading"><span class="eyebrow">COMFORT, YOUR WAY</span><h2 id="travel-tiers" class="section-title">Hospitality &amp; facilities</h2><p>Compare the onboard comforts and support included with each travel tier.</p></div><div class="tier-grid"><article class="tier-card card" *ngFor="let tier of hospitalityTiers"><span class="tier-level">{{ tier.level }}</span><h3>{{ tier.name }}</h3><dl><div><dt>Seat &amp; space</dt><dd>{{ tier.seat }}</dd></div><div><dt>Amenities</dt><dd>{{ tier.amenities }}</dd></div><div><dt>Flexibility &amp; help</dt><dd>{{ tier.support }}</dd></div></dl></article></div></section> -->
+    </div></section>
     <section class="page-section"><div class="container">
       <div class="search-card card">
         <div class="tabs"><button *ngFor="let mode of modes" [class.selected]="activeMode() === mode" (click)="activeMode.set(mode)"><span>{{ mode === 'Luxury buses' ? '▰' : mode === 'Flights' ? '✈' : '⌖' }}</span>{{ mode }}</button></div>
@@ -36,9 +41,9 @@ type TravelMode = 'Luxury buses' | 'Flights' | 'Outstation cabs';
         <ng-template #otherResults><div class="bus card" *ngFor="let option of alternateResults"><div class="bus-info"><span class="bus-icon">{{ activeMode() === 'Flights' ? '✈' : '⌖' }}</span><div><h3>{{ option.name }}</h3><p>{{ activeMode() === 'Flights' ? 'Non-stop · 1h 10m · Cabin: ' + cabin : option.description }}</p></div></div><div class="bus-price"><b>₹{{ option.price | number }}</b><small>per person / trip</small><button class="text-btn" (click)="book(option.name, option.price)">{{ activeMode() === 'Flights' ? 'Select flight' : 'Choose cab' }} →</button></div></div></ng-template>
       </div>
       <section class="pilgrimage-section">
-        <div class="section-heading"><div><span class="eyebrow">SACRED & SCENIC</span><h2 class="section-title">Temple routes and great places to visit</h2></div><p>Plan a peaceful pilgrimage or explore remarkable destinations with comfortable travel and trusted local support.</p></div>
+        <div class="section-heading"><div><span class="eyebrow">SACRED & SCENIC</span><h2 class="section-title">Temple routes and great places to visit</h2><p>Plan a peaceful pilgrimage or explore remarkable destinations with comfortable travel and trusted local support.</p></div><div class="travel-location-filter"><label class="field">Filter by location<select class="control" [(ngModel)]="locationFilter"><option value="All">All locations</option><option *ngFor="let location of travelLocations" [value]="location">{{ location }}</option></select></label><small>Filters destinations and popular routes.</small></div></div>
         <div class="destination-grid">
-          <article class="destination-card" *ngFor="let place of featuredPlaces">
+          <article class="destination-card" *ngFor="let place of filteredPlaces()">
             <div class="destination-image">
               <img [src]="place.image" [alt]="place.name" (error)="place.image = fallbackImage">
               <span>{{ place.type }}</span>
@@ -48,16 +53,18 @@ type TravelMode = 'Luxury buses' | 'Flights' | 'Outstation cabs';
               <div class="destination-meta"><strong>{{ place.duration }}</strong><button class="text-btn" (click)="choosePlace(place)">Explore route →</button></div>
             </div>
           </article>
+          <p class="location-empty" *ngIf="filteredPlaces().length === 0">No featured places match this location.</p>
         </div>
       </section>
       <section class="routes-section">
         <div class="section-heading"><div><span class="eyebrow">POPULAR THIS WEEK</span><h2 class="section-title">Travel routes people love</h2></div><p>Explore frequently travelled connections with trusted operators and comfortable timings.</p></div>
         <div class="route-grid">
-          <button class="route-card" *ngFor="let route of popularRoutes" (click)="chooseRoute(route)">
+          <button class="route-card" *ngFor="let route of filteredPopularRoutes()" (click)="chooseRoute(route)">
             <div class="route-top"><span>{{ route.icon }}</span><small>{{ route.type }}</small></div>
             <h3>{{ route.origin }} <b>→</b> {{ route.destination }}</h3>
             <p>{{ route.detail }}</p><strong>From ₹{{ route.price | number }}</strong>
           </button>
+          <p class="location-empty" *ngIf="filteredPopularRoutes().length === 0">No popular routes match this location.</p>
         </div>
       </section>
       <section class="travel-guide">
@@ -78,8 +85,11 @@ type TravelMode = 'Luxury buses' | 'Flights' | 'Outstation cabs';
     </section></div><div class="toast" *ngIf="notice()">{{ notice() }}</div>
   `,
   styles: [`
+    .division-overview{padding:42px 0 0}.definition-card{border-left:4px solid var(--gold);padding:22px 26px}.definition-card h2{margin:8px 0;color:var(--navy);font:600 24px var(--serif)}.definition-card p{max-width:780px;margin:0;color:var(--muted);font-size:13px;line-height:1.75}
+    .division-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin:22px 0 42px}.division-gallery figure{position:relative;height:205px;overflow:hidden;margin:0;border-radius:8px;background:#e8edf0}.division-gallery img{width:100%;height:100%;object-fit:cover}.division-gallery figcaption{position:absolute;right:0;bottom:0;left:0;background:linear-gradient(transparent,#071323c9);padding:25px 14px 12px;color:#fff;font-size:11px;font-weight:700}
+    .tier-section{padding-bottom:10px}.tier-heading{margin-bottom:18px}.tier-heading .section-title{margin-bottom:5px}.tier-heading p{margin:0;color:var(--muted);font-size:12px}.tier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.tier-card{padding:18px}.tier-level{color:#9a7a12;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}.tier-card h3{margin:7px 0 14px;color:var(--navy);font:600 17px var(--serif)}.tier-card dl{margin:0}.tier-card dl div{display:grid;grid-template-columns:115px 1fr;gap:8px;border-top:1px solid var(--line);padding:9px 0}.tier-card dt{color:#8791a0;font-size:10px}.tier-card dd{margin:0;color:var(--slate);font-size:10px;line-height:1.5}
     .pilgrimage-section{margin:48px 0 8px}.destination-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.destination-card{overflow:hidden;border:1px solid var(--line);border-radius:9px;background:#fff}.destination-image{position:relative;height:190px;overflow:hidden;background:var(--navy)}.destination-image img{width:100%;height:100%;object-fit:cover}.destination-image:after{position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#071323aa);content:''}.destination-image>span{position:absolute;z-index:1;right:12px;bottom:12px;border-radius:20px;background:#fff;padding:6px 9px;color:#8d6f16;font-size:9px;font-weight:700}.destination-copy{padding:17px}.destination-copy>small{color:#a98719;font-size:9px;font-weight:700;text-transform:uppercase}.destination-copy h3{margin:6px 0 8px;color:var(--navy);font:600 16px var(--serif)}.destination-copy p{min-height:50px;margin:0;color:var(--muted);font-size:10px;line-height:1.7}.destination-meta{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:13px;padding-top:12px}.destination-meta strong{color:var(--navy);font-size:10px}
-    .section-heading{display:flex;align-items:end;justify-content:space-between;gap:30px;margin-bottom:22px}.section-heading p{max-width:420px;color:var(--muted);font-size:12px;line-height:1.7}.routes-section{padding-top:46px}.route-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.route-card{border:1px solid var(--line);border-radius:8px;background:#fff;padding:17px;text-align:left;transition:.2s}.route-card:hover{border-color:var(--gold);transform:translateY(-2px);box-shadow:0 10px 24px #0a192f10}.route-top{display:flex;align-items:center;justify-content:space-between}.route-top span{color:#b6942a;font-size:18px}.route-top small{color:#8a94a3;font-size:8px;text-transform:uppercase}.route-card h3{margin:12px 0 7px;color:var(--navy);font:600 13px var(--serif)}.route-card h3 b{color:var(--gold)}.route-card p{min-height:34px;margin:0;color:var(--muted);font-size:9px;line-height:1.6}.route-card strong{display:block;margin-top:10px;color:#a98719;font-size:11px}.travel-guide{margin-top:48px;padding:32px;border-radius:10px;background:#f7f8fa}.guide-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.guide-grid article{border:1px solid var(--line);border-radius:8px;background:#fff;padding:16px}.guide-grid article>span{color:#b6942a;font-size:10px;font-weight:700}.guide-grid h3{margin:10px 0 7px;color:var(--navy);font:600 13px var(--serif)}.guide-grid p{margin:0;color:var(--muted);font-size:10px;line-height:1.7}
+    .section-heading{display:flex;align-items:end;justify-content:space-between;gap:30px;margin-bottom:22px}.section-heading p{max-width:420px;color:var(--muted);font-size:12px;line-height:1.7}.travel-location-filter{width:min(230px,100%);flex:0 0 auto}.travel-location-filter .field{gap:6px}.travel-location-filter small{display:block;margin-top:5px;color:var(--muted);font-size:9px}.location-empty{grid-column:1/-1;margin:0;padding:24px;text-align:center;color:var(--muted);font-size:12px}.routes-section{padding-top:46px}.route-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.route-card{border:1px solid var(--line);border-radius:8px;background:#fff;padding:17px;text-align:left;transition:.2s}.route-card:hover{border-color:var(--gold);transform:translateY(-2px);box-shadow:0 10px 24px #0a192f10}.route-top{display:flex;align-items:center;justify-content:space-between}.route-top span{color:#b6942a;font-size:18px}.route-top small{color:#8a94a3;font-size:8px;text-transform:uppercase}.route-card h3{margin:12px 0 7px;color:var(--navy);font:600 13px var(--serif)}.route-card h3 b{color:var(--gold)}.route-card p{min-height:34px;margin:0;color:var(--muted);font-size:9px;line-height:1.6}.route-card strong{display:block;margin-top:10px;color:#a98719;font-size:11px}.travel-guide{margin-top:48px;padding:32px;border-radius:10px;background:#f7f8fa}.guide-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.guide-grid article{border:1px solid var(--line);border-radius:8px;background:#fff;padding:16px}.guide-grid article>span{color:#b6942a;font-size:10px;font-weight:700}.guide-grid h3{margin:10px 0 7px;color:var(--navy);font:600 13px var(--serif)}.guide-grid p{margin:0;color:var(--muted);font-size:10px;line-height:1.7}
     .search-card{padding:25px}.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:20px}.tabs button{border:0;border-bottom:2px solid transparent;background:none;padding:0 14px 14px;color:#778293;font-size:12px;font-weight:700}.tabs button span{margin-right:8px;color:#a98719}.tabs button.selected{border-color:var(--gold);color:var(--navy)}
     .search-fields{display:grid;grid-template-columns:1fr 35px 1fr 1fr .8fr;align-items:end;gap:10px}.field{font-size:11px}.field select,.field input{font-size:12px}.swap{height:42px;border:1px solid #e2e5eb;border-radius:50%;background:#fff;color:#a98719;font-size:18px}.search-btn{margin-top:22px}
     .result-head{display:flex;align-items:end;justify-content:space-between;margin:38px 0 15px}.result-head .section-title{font-size:26px}.result-head p{color:var(--muted);font-size:11px}.bus{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:12px;padding:20px}.bus-info{display:flex;align-items:center;gap:12px;min-width:180px}.bus-icon{color:#b6942a;font-size:24px}.bus h3{margin:0;color:var(--navy);font:600 14px var(--serif)}.bus p{margin:5px 0 0;color:var(--muted);font-size:10px}.time{display:grid;gap:4px;text-align:center}.time b{color:var(--navy);font-size:15px}.time small,.bus-price small{color:var(--muted);font-size:9px}.duration{display:grid;gap:4px;text-align:center;color:#c3a23d;font-size:11px}.duration small{color:var(--muted);font-size:9px}.bus-price{display:grid;gap:4px;text-align:right}.bus-price b{color:var(--navy);font-size:17px}.text-btn{border:0;background:none;color:#a98719;font-size:10px;font-weight:700}.promise{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:45px;padding:23px;border:1px solid var(--line);border-radius:8px}.promise div{display:grid;grid-template-columns:30px 1fr;align-items:center}.promise span{grid-row:span 2;color:#b6942a;font-size:18px}.promise b{color:var(--navy);font-size:11px}.promise small{margin-top:4px;color:var(--muted);font-size:10px}
@@ -87,9 +97,11 @@ type TravelMode = 'Luxury buses' | 'Flights' | 'Outstation cabs';
     @media(max-width:820px){.search-fields{grid-template-columns:1fr 30px 1fr}.search-fields .field:nth-of-type(3){grid-column:1}.search-fields .field:nth-of-type(4){grid-column:2/4}.search-fields .field:nth-of-type(5){grid-column:1}.search-fields .field:nth-of-type(6){grid-column:2/4}.bus{flex-wrap:wrap}.bus-info{flex:1 1 100%}}
     @media(max-width:820px){.route-grid{grid-template-columns:repeat(2,1fr)}.guide-grid{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:820px){.destination-grid{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:700px){.division-gallery figure{height:165px}.tier-grid{grid-template-columns:1fr}}
     @media(max-width:550px){.search-card{padding:17px}.tabs{justify-content:space-between}.tabs button{padding-left:4px;padding-right:4px;font-size:10px}.search-fields{grid-template-columns:1fr 30px 1fr}.result-head{align-items:start;flex-direction:column;gap:0}.bus{justify-content:space-around;padding:15px 10px}.duration{display:none}.promise{grid-template-columns:1fr;gap:15px}.modal-total{align-items:start;flex-direction:column;gap:12px}}
     @media(max-width:550px){.section-heading{align-items:start;flex-direction:column}.route-grid{grid-template-columns:1fr}.guide-grid{grid-template-columns:1fr}.travel-guide{padding:20px}}
     @media(max-width:550px){.destination-grid{grid-template-columns:1fr}.destination-image{height:205px}}
+    @media(max-width:520px){.division-overview{padding-top:28px}.division-gallery{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:32px}.division-gallery figure{height:135px}.division-gallery figure:first-child{grid-column:1/-1;height:180px}.definition-card{padding:18px}.tier-card dl div{grid-template-columns:105px 1fr}}
   `]
 })
 export class TravelComponent {
@@ -100,6 +112,17 @@ export class TravelComponent {
   readonly selectedBus = signal<{ name: string; price: number } | null>(null);
   readonly chosenSeats = signal<string[]>([]);
   readonly notice = signal('');
+  readonly gallery: { src: string; alt: string; caption: string }[] = [
+    { src: 'https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1000&q=85', alt: 'Open road winding through a mountain landscape', caption: 'Take the scenic route' },
+    { src: 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=900&q=85', alt: 'Mountain lake and distant peaks', caption: 'Find a new destination' },
+    { src: 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=900&q=85', alt: 'A road leading into an open landscape', caption: 'Make the journey count' }
+  ];
+  readonly hospitalityTiers: { name: string; level: string; seat: string; amenities: string; support: string }[] = [
+    { name: 'Budget', level: 'Low comfort', seat: 'Standard seat and shared space', amenities: 'Essential onboard facilities', support: 'Fixed fares and basic booking help' },
+    { name: 'Standard', level: 'Mid comfort', seat: 'Reserved seat with extra legroom', amenities: 'Refreshments and charging where available', support: 'Flexible options and trip assistance' },
+    { name: 'Luxury', level: 'High comfort', seat: 'Premium seat or private vehicle', amenities: 'Enhanced cabin comforts and service', support: 'Priority assistance and flexible changes' }
+  ];
+  locationFilter = 'All';
   cities = ['Bengaluru', 'Mysuru', 'Chennai', 'Hyderabad', 'Mumbai', 'Goa', 'Tirupati', 'Madurai', 'Varanasi', 'Udupi', 'Kedarnath', 'Hampi'];
   origin = 'Bengaluru';
   destination = 'Mysuru';
@@ -126,11 +149,27 @@ export class TravelComponent {
   readonly featuredPlaces = [
     { name: 'Tirupati Balaji', city: 'Tirupati', region: 'Andhra Pradesh', type: 'Temple pilgrimage', mode: 'Luxury buses' as TravelMode, duration: '2–3 days', price: 1499, image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSKqA7FaHocMWy7KiTT9v9XNfg7-cEpLqrZlo8Ow73FIQ&s=10', description: 'Visit the renowned Tirumala temple with planned transfers, darshan guidance and restful overnight options.' },
     { name: 'Kashi Vishwanath', city: 'Varanasi', region: 'Uttar Pradesh', type: 'Sacred city', mode: 'Flights' as TravelMode, duration: '3–4 days', price: 4899, image: 'https://images.unsplash.com/photo-1561361058-c24cecae35ca?auto=format&fit=crop&w=900&q=85', description: 'Explore ancient lanes, the Ganga ghats, evening aarti and centuries of spiritual heritage along the river.' },
-    { name: 'Virupaksha Temple', city: 'Hampi', region: 'Karnataka', type: 'Temple & UNESCO site', mode: 'Outstation cabs' as TravelMode, duration: '2–3 days', price: 3999, image: 'https://images.unsplash.com/photo-1600100397608-d1b1d44a4f14?auto=format&fit=crop&w=900&q=85', description: 'Discover Hampi’s stone temples, royal ruins, river landscapes and the remarkable Vijayanagara legacy.' },
-    { name: 'Meenakshi Amman', city: 'Madurai', region: 'Tamil Nadu', type: 'Temple & heritage', mode: 'Flights' as TravelMode, duration: '2 days', price: 4299, image: 'https://images.unsplash.com/photo-1587974928442-77dc3e0dba72?auto=format&fit=crop&w=900&q=85', description: 'See Madurai’s colourful temple towers and explore markets, museums and the traditions of an ancient city.' },
-    { name: 'Udupi Krishna Temple', city: 'Udupi', region: 'Karnataka', type: 'Temple pilgrimage', mode: 'Luxury buses' as TravelMode, duration: '1–2 days', price: 1299, image: 'https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?auto=format&fit=crop&w=900&q=85', description: 'Experience a coastal temple visit with nearby beaches, traditional cuisine and a relaxed temple-town stay.' },
+    { name: 'Virupaksha Temple', city: 'Hampi', region: 'Karnataka', type: 'Temple & UNESCO site', mode: 'Outstation cabs' as TravelMode, duration: '2–3 days', price: 3999, image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS-4Aih3ENn78mXYRMuPxzPAGNi9dyPVz_ErDOcIOG22g&s=10', description: 'Discover Hampi’s stone temples, royal ruins, river landscapes and the remarkable Vijayanagara legacy.' },
+    { name: 'Meenakshi Amman', city: 'Madurai', region: 'Tamil Nadu', type: 'Temple & heritage', mode: 'Flights' as TravelMode, duration: '2 days', price: 4299, image: 'https://t4.ftcdn.net/jpg/00/77/16/29/360_F_77162906_340SK0WwATrqWXAY6RDnYcEOL6bhpiZi.jpg', description: 'See Madurai’s colourful temple towers and explore markets, museums and the traditions of an ancient city.' },
+    { name: 'Udupi Krishna Temple', city: 'Udupi', region: 'Karnataka', type: 'Temple pilgrimage', mode: 'Luxury buses' as TravelMode, duration: '1–2 days', price: 1299, image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQVphGPpHyaRRr7ArDmCZbLn7LBhTtkmYu2UxRvk0LT4A&s=10', description: 'Experience a coastal temple visit with nearby beaches, traditional cuisine and a relaxed temple-town stay.' },
     { name: 'Kedarnath', city: 'Kedarnath', region: 'Uttarakhand', type: 'Mountain pilgrimage', mode: 'Flights' as TravelMode, duration: '4–5 days', price: 7999, image: 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=900&q=85', description: 'Journey through the Himalayas to a sacred Shiva temple with weather planning and guided mountain support.' }
   ];
+  readonly travelLocations = [...new Set([
+    ...this.featuredPlaces.flatMap((place) => [place.city, place.region]),
+    ...this.popularRoutes.flatMap((route) => [route.origin, route.destination])
+  ])].sort();
+
+  filteredPlaces() {
+    return this.featuredPlaces.filter((place) =>
+      this.locationFilter === 'All' || place.city === this.locationFilter || place.region === this.locationFilter
+    );
+  }
+
+  filteredPopularRoutes() {
+    return this.popularRoutes.filter((route) =>
+      this.locationFilter === 'All' || route.origin === this.locationFilter || route.destination === this.locationFilter
+    );
+  }
 
   search(): void {
     if (this.origin === this.destination) {

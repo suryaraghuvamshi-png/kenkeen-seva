@@ -34,7 +34,7 @@ import { RouterLink } from '@angular/router';
     .footer { position: relative; overflow: hidden; background: var(--navy); color: #fff; padding: 72px 0 20px; }
     .gold-wave { position: absolute; top: -50px; left: -5%; width: 110%; height: 80px; border-bottom: 1px solid var(--gold); border-radius: 50%; transform: rotate(1deg); }
     .footer-inner { display: grid; grid-template-columns: 1.15fr 1.8fr .9fr; gap: 40px; }
-    .footer-logo { display: flex; align-items: center; gap: 9px; color: var(--gold); font: 600 16px var(--serif); }
+    // .footer-logo { display: flex; align-items: center; gap: 9px; color: var(--gold); font: 600 16px var(--serif); }
     .footer-brand p { color: #d7dce4; font-size: 13px; }
     .footer-brand small { display: block; margin-top: 30px; color: #a8b2c0; font-size: 10px; line-height: 1.8; letter-spacing: .07em; }
     .service-list { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }

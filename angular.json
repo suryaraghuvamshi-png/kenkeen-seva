@@ -18,7 +18,13 @@
             "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
-            "assets": [],
+            "assets": [
+              {
+                "glob": "home-hero-background.png",
+                "input": "src/assets",
+                "output": "/assets/"
+              }
+            ],
             "styles": ["src/styles.scss"],
             "scripts": []
           },

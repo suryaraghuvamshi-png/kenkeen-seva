@@ -22,6 +22,11 @@ interface Tour {
   imports: [CommonModule, FormsModule],
   template: `
     <section class="service-hero"><div class="container"><span class="eyebrow">GO BEYOND THE EVERYDAY</span><h1>Explore the <span class="gold-text">Extraordinary.</span></h1><p>Small-group adventures, carefully planned by people who know the trail. All you need to bring is your sense of wonder.</p></div></section>
+    <section class="division-overview"><div class="container">
+      <article class="definition-card card"><span class="eyebrow">WHAT IS AN ADVENTURE TOUR?</span><h2>Go further, with a plan.</h2><p>An adventure tour is a guided outdoor experience that pairs active exploration with local expertise, suitable equipment and thoughtful safety planning.</p></article>
+      <div class="division-gallery" aria-label="Adventure tour photo gallery"><figure *ngFor="let photo of gallery"><img [src]="photo.src" [alt]="photo.alt" loading="lazy"><figcaption>{{ photo.caption }}</figcaption></figure></div>
+      <!-- <section class="tier-section" aria-labelledby="adventure-tiers"><div class="tier-heading"><span class="eyebrow">COMFORT FOR EVERY KIND OF JOURNEY</span><h2 id="adventure-tiers" class="section-title">Hospitality &amp; facilities</h2><p>Choose the support and comfort level that suits your trip.</p></div><div class="tier-grid"><article class="tier-card card" *ngFor="let tier of hospitalityTiers"><span class="tier-level">{{ tier.level }}</span><h3>{{ tier.name }}</h3><dl><div><dt>Stay</dt><dd>{{ tier.stay }}</dd></div><div><dt>Guidance &amp; gear</dt><dd>{{ tier.guidance }}</dd></div><div><dt>Meals &amp; support</dt><dd>{{ tier.support }}</dd></div></dl></article></div></section> -->
+    </div></section>
     <section class="category-section"><div class="container">
       <div class="section-heading"><div><span class="eyebrow">CHOOSE YOUR KIND OF THRILL</span><h2 class="section-title">Seven ways to seek adventure</h2></div><p>Find an experience that matches your energy, comfort level and sense of curiosity.</p></div>
       <div class="category-grid">
@@ -32,6 +37,7 @@ interface Tour {
     </div></section>
     <section class="page-section"><div class="container">
       <div class="intro-row"><div><span class="eyebrow">CURATED FOR YOU</span><h2 class="section-title">Find your next story</h2></div><div class="filters">
+        <select class="control" aria-label="Filter by location" [(ngModel)]="location"><option value="All">All locations</option><option *ngFor="let region of regions" [value]="region">{{ region }}</option></select>
         <select class="control" aria-label="Filter by adventure type" [(ngModel)]="category"><option value="All">All adventures</option><option *ngFor="let item of categories">{{ item.name }}</option></select>
         <select class="control" aria-label="Filter by difficulty" [(ngModel)]="difficulty"><option value="All">All levels</option><option>Easy</option><option>Moderate</option><option>Challenging</option></select>
         <select class="control" aria-label="Filter by duration" [(ngModel)]="duration"><option value="Any">Any duration</option><option value="short">1–2 days</option><option value="long">3+ days</option></select>
@@ -69,9 +75,12 @@ interface Tour {
     <div class="toast" *ngIf="notice()">{{ notice() }}</div>
   `,
   styles: [`
+    .division-overview{padding:42px 0 0}.definition-card{border-left:4px solid var(--gold);padding:22px 26px}.definition-card h2{margin:8px 0;color:var(--navy);font:600 24px var(--serif)}.definition-card p{max-width:780px;margin:0;color:var(--muted);font-size:13px;line-height:1.75}
+    .division-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin:22px 0 42px}.division-gallery figure{position:relative;height:205px;overflow:hidden;margin:0;border-radius:8px;background:#e8edf0}.division-gallery img{width:100%;height:100%;object-fit:cover}.division-gallery figcaption{position:absolute;right:0;bottom:0;left:0;background:linear-gradient(transparent,#071323c9);padding:25px 14px 12px;color:#fff;font-size:11px;font-weight:700}
+    .tier-section{padding-bottom:10px}.tier-heading{margin-bottom:18px}.tier-heading .section-title{margin-bottom:5px}.tier-heading p{margin:0;color:var(--muted);font-size:12px}.tier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.tier-card{padding:18px}.tier-level{color:#9a7a12;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}.tier-card h3{margin:7px 0 14px;color:var(--navy);font:600 17px var(--serif)}.tier-card dl{margin:0}.tier-card dl div{display:grid;grid-template-columns:105px 1fr;gap:8px;border-top:1px solid var(--line);padding:9px 0}.tier-card dt{color:#8791a0;font-size:10px}.tier-card dd{margin:0;color:var(--slate);font-size:10px;line-height:1.5}
     .category-section { background:#f7f8fa; padding:54px 0; }.section-heading,.safety-heading { display:flex; align-items:end; justify-content:space-between; gap:30px; margin-bottom:24px; }.section-heading p,.safety-heading p { max-width:430px; color:var(--muted); font-size:12px; line-height:1.7; }.category-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:10px; }.category-card { min-height:155px; border:1px solid var(--line); border-radius:8px; background:#fff; padding:14px 12px; text-align:center; }.category-icon { display:grid; width:42px; height:42px; place-items:center; border-radius:50%; background:#faf5df; margin:0 auto 10px; font-size:20px; }.category-card h3 { min-height:38px; margin:0 0 7px; color:var(--navy); font:600 13px/1.35 var(--serif); }.category-card p { margin:0; color:var(--muted); font-size:9px; line-height:1.5; }
-    .intro-row { display:flex; align-items:end; justify-content:space-between; gap:20px; margin-bottom:25px; }
-    .filters { display:flex; flex-wrap:wrap; gap:9px; }.filters select { min-width:130px; width:auto; font-size:12px; }
+    .intro-row { display:grid; gap:18px; margin-bottom:25px; }
+    .filters { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:9px; }.filters select { min-width:0; width:100%; font-size:12px; }
     .tour-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; }.tour { overflow:hidden; }
     .tour-image { position:relative; height:165px; background-size:cover; background-position:center; }.rating { position:absolute; top:12px; right:12px; border-radius:20px; background:#fff; padding:5px 8px; color:#8d6f16; font-size:10px; font-weight:700; }
     .tour-body { padding:16px; }.tour-meta { color:#8a94a3; font-size:10px; }.tour-meta span { margin:0 4px; color:var(--gold); }.tour h3 { margin:9px 0; color:var(--navy); font:600 16px var(--serif); }.tour p { min-height:53px; color:#758091; font-size:11px; line-height:1.6; }
@@ -82,17 +91,31 @@ interface Tour {
     .tour-modal { position:relative; display:grid; grid-template-columns:.75fr 1.25fr; width:min(820px,100%); max-height:90vh; overflow:auto; }.modal-image { min-height:100%; background-position:center; background-size:cover; }.modal-content { padding:28px; }.modal-content h2 { margin:8px 0; color:var(--navy); font:600 26px var(--serif); }.modal-content > p { color:var(--muted); font-size:12px; line-height:1.7; }.modal-content h3 { color:var(--navy); font:600 15px var(--serif); }
     details { border-top:1px solid var(--line); padding:11px 0; font-size:11px; }summary { cursor:pointer; color:#a98719; font-weight:700; }summary span { padding-left:12px; color:var(--slate); font-weight:500; }details p { color:var(--muted); line-height:1.5; }
     .booking-fields { display:grid; grid-template-columns:1.5fr .7fr; gap:12px; margin-top:14px; }.field { font-size:11px; }.field input,.field select { font-size:11px; }.modal-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:17px; }.modal-footer strong { color:var(--navy); font-size:18px; }.modal-footer small { color:var(--muted); font-size:10px; font-weight:400; }.close { position:absolute; z-index:2; top:9px; right:10px; width:34px; height:34px; border:0; border-radius:50%; background:#fff; font-size:23px; }
-    @media(max-width:950px){.tour-grid{grid-template-columns:repeat(2,1fr)}.intro-row{align-items:start;flex-direction:column}}
+    @media(max-width:950px){.tour-grid{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:950px){.category-grid{grid-template-columns:repeat(4,1fr)}.safety-grid{grid-template-columns:repeat(2,1fr)}}
-    @media(max-width:600px){.tour-grid{grid-template-columns:1fr}.filters{width:100%}.filters select{flex:1;min-width:100px}.tour-modal{grid-template-columns:1fr}.modal-image{min-height:145px}.modal-content{padding:20px}.booking-fields{grid-template-columns:1fr 1fr}.modal-footer{align-items:start;flex-direction:column}.category-grid{grid-template-columns:repeat(2,1fr)}.section-heading,.safety-heading{align-items:start;flex-direction:column}.category-card{min-height:145px}.safety-grid{grid-template-columns:1fr}}
+    @media(max-width:800px){.filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:700px){.division-gallery figure{height:165px}.tier-grid{grid-template-columns:1fr}}
+    @media(max-width:600px){.tour-grid{grid-template-columns:1fr}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.tour-modal{grid-template-columns:1fr}.modal-image{min-height:145px}.modal-content{padding:20px}.booking-fields{grid-template-columns:1fr 1fr}.modal-footer{align-items:start;flex-direction:column}.category-grid{grid-template-columns:repeat(2,1fr)}.section-heading,.safety-heading{align-items:start;flex-direction:column}.category-card{min-height:145px}.safety-grid{grid-template-columns:1fr}}
+    @media(max-width:520px){.division-overview{padding-top:28px}.division-gallery{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:32px}.division-gallery figure{height:135px}.division-gallery figure:first-child{grid-column:1/-1;height:180px}.definition-card{padding:18px}.tier-card dl div{grid-template-columns:95px 1fr}}
   `]
 })
 export class AdventuresComponent {
   private readonly platform = inject(KenkeenPlatformService);
   readonly selectedTour = signal<Tour | null>(null);
   readonly notice = signal('');
+  readonly gallery: { src: string; alt: string; caption: string }[] = [
+    { src: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1000&q=85', alt: 'Mountain range beneath a starry night sky', caption: 'Find your trail' },
+    { src: 'https://images.unsplash.com/photo-1523712999610-f77fbcfc3843?auto=format&fit=crop&w=900&q=85', alt: 'Sunlight falling through a green forest', caption: 'Explore the wild' },
+    { src: 'https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=900&q=85', alt: 'Wild deer in a forest clearing', caption: 'Meet the outdoors' }
+  ];
+  readonly hospitalityTiers: { name: string; level: string; stay: string; guidance: string; support: string }[] = [
+    { name: 'Budget', level: 'Low comfort', stay: 'Shared campsite or simple homestay', guidance: 'Small group, essential checked gear', support: 'Basic meals and trail support' },
+    { name: 'Standard', level: 'Mid comfort', stay: 'Comfortable lodge or private tent', guidance: 'Smaller group, quality gear included', support: 'Planned meals and guide assistance' },
+    { name: 'Luxury', level: 'High comfort', stay: 'Boutique stay with private rooms', guidance: 'Private expert guide and premium kit', support: 'Curated dining and dedicated support' }
+  ];
   difficulty = 'All';
   category = 'All';
+  location = 'All';
   duration = 'Any';
   budget = 'Any';
   batch = 'Dec 14 – Dec 16, 2026';
@@ -122,9 +145,11 @@ export class AdventuresComponent {
     { name: 'Rishikesh Bungee Jump', region: 'Uttarakhand', difficulty: 'Challenging', category: 'Extreme Adventures', days: 1, price: 7499, rating: '4.9', image: 'https://d204ke7nckkrzf.cloudfront.net/a0fe0492-64b9-4917-a608-6610e25f2caf', description: 'Take a controlled jump at an approved adventure site with a complete harness check and expert crew.', highlights: ['Approved platform', 'Dual safety checks', 'Jump certificate'], itinerary: ['Registration · safety briefing', 'Harness fitting · jump and recovery'] },
     { name: 'Rock Rappelling Ridge', region: 'Maharashtra', difficulty: 'Challenging', category: 'Extreme Adventures', days: 1, price: 4499, rating: '4.8', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTddiS4pyMoJN4W5sytRVRiLCYHpRxV8vsBKNne0-FiRw&s=10', description: 'Descend a secured cliff face under the supervision of trained instructors using professionally checked gear.', highlights: ['Instructor-led descent', 'Certified harness', 'Anchor checks'], itinerary: ['Equipment fitting · technique practice', 'Guided cliff rappel · debrief'] }
   ];
+  readonly regions = [...new Set(this.tours.map((tour) => tour.region))].sort();
 
   filteredTours(): Tour[] {
     return this.tours.filter((tour) =>
+      (this.location === 'All' || tour.region === this.location) &&
       (this.category === 'All' || tour.category === this.category) &&
       (this.difficulty === 'All' || tour.difficulty === this.difficulty) &&
       (this.duration === 'Any' || (this.duration === 'short' ? tour.days <= 2 : tour.days >= 3)) &&

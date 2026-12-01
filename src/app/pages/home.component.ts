@@ -4,6 +4,17 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
 
+interface DivisionPreview {
+  name: string;
+  description: string;
+}
+
+interface Division {
+  name: string;
+  route: string;
+  previews: readonly [DivisionPreview, DivisionPreview];
+}
+
 @Component({
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink],
@@ -33,7 +44,7 @@ import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
           <p class="muted">Everyday plans, made simpler with Kenkeen Seva.</p>
         </div>
         <div class="services-grid">
-          <a *ngFor="let service of services; let i = index" class="service-card" [routerLink]="service.route">
+          <a *ngFor="let service of services; let i = index" class="service-card" [id]="service.id" [routerLink]="service.route">
             <div class="service-image-wrap">
               <img class="service-image" [src]="service.image" [alt]="service.name" loading="lazy">
               <span class="service-index">0{{ i + 1 }}</span>
@@ -45,6 +56,19 @@ import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
               <span class="service-link">Explore service <span aria-hidden="true">→</span></span>
             </div>
           </a>
+        </div>
+      </div>
+    </section>
+    <section class="division-section page-section" aria-labelledby="divisions-heading">
+      <div class="container">
+        <div class="center-heading"><span class="eyebrow">FIND YOUR NEXT EXPERIENCE</span><h2 id="divisions-heading" class="section-title">Explore Divisions</h2><p class="muted">A quick look at what you can plan, send and enjoy.</p></div>
+        <div class="division-grid">
+          <article class="division-card card" *ngFor="let division of divisions">
+            <div class="division-heading"><h3>{{ division.name }}</h3><a [routerLink]="division.route">View All &amp; Book <span aria-hidden="true">→</span></a></div>
+            <div class="preview-grid">
+              <article class="preview-card" *ngFor="let preview of division.previews"><h4>{{ preview.name }}</h4><p>{{ preview.description }}</p></article>
+            </div>
+          </article>
         </div>
       </div>
     </section>
@@ -61,9 +85,9 @@ import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
     </section>
   `,
   styles: [`
-    .hero { background: #f7f7f4; padding: 68px 0 64px; color: var(--navy); }
+    .hero { background: linear-gradient(90deg,#f7f7f4ed 0%,#f7f7f4c9 48%,#f7f7f436 100%),url('/assets/home-hero-background.png') center / cover no-repeat; padding: 68px 0 64px; color: var(--navy); }
     .hero-layout { display: block; }
-    .hero-copy { max-width: 720px; margin: 0 auto; text-align: center; }
+    .hero-copy { max-width: 720px; margin: 0 auto; border: 1px solid #ffffff2d; border-radius: 14px; background: #ffffffd9; padding: 28px 34px; text-align: center; box-shadow: 0 16px 42px #0a192f12; backdrop-filter: blur(3px); }
     .badge { display: inline-flex; align-items: center; gap: 9px; border:1px solid #e6e1d1; border-radius:30px; background:#fff; padding:9px 13px; color:#8f741e; font-size:9px; font-weight:700; letter-spacing:.14em; }
     .badge span { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
     .brand-name { margin: 22px 0 10px; color: var(--navy); font: 700 15px var(--serif); letter-spacing: .16em; }
@@ -81,19 +105,31 @@ import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
     .services-heading { margin-bottom: 30px; text-align: center; }
     .services-heading .section-title { margin-bottom: 7px; }
     .services-heading .muted { margin: 0; font-size: 13px; }
-    .services-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
-    .service-card { display: grid; grid-template-columns: minmax(150px,.9fr) 1.1fr; min-width: 0; overflow: hidden; border: 1px solid #e7eaf0; border-radius: 12px; background: #fff; color: inherit; box-shadow: 0 8px 24px #0a192f08; transition: transform .2s,box-shadow .2s,border-color .2s; }
+    .services-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
+    .service-card { display: grid; grid-template-columns: 1fr; min-width: 0; overflow: hidden; border: 1px solid #e7eaf0; border-radius: 14px; background: #fff; color: inherit; box-shadow: 0 8px 24px #0a192f08; scroll-margin-top: 125px; transition: transform .2s,box-shadow .2s,border-color .2s; }
     .service-card:hover { transform: translateY(-3px); border-color: #d4af3780; box-shadow: 0 14px 30px #0a192f12; }
     .service-card:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-    .service-image-wrap { position: relative; min-height: 190px; background: #eef1f4; }
+    .service-image-wrap { position: relative; min-height: 160px; background: #eef1f4; }
     .service-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .service-index { position: absolute; top: 12px; left: 12px; display: grid; width: 29px; height: 29px; place-items: center; border: 1px solid #ffffffbb; border-radius: 50%; background: #fff; color: var(--navy); font: 600 10px var(--serif); }
-    .service-info { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 20px; }
-    .service-caption { color: #9a7a12; font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-    .service-info h3 { margin: 8px 0; color: var(--navy); font: 600 17px var(--serif); }
+    .service-info { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 18px; }
+    .service-caption { color: #9a7a12; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .service-info h3 { margin: 8px 0; color: var(--navy); font: 600 18px var(--serif); }
     .service-info p { margin: 0; color: #64748b; font-size: 11px; line-height: 1.65; }
-    .service-link { margin-top: 14px; color: #8f741e; font-size: 11px; font-weight: 700; }
+    .service-link { margin-top: 11px; color: #8f741e; font-size: 11px; font-weight: 700; }
     .service-link span { margin-left: 5px; }
+    .division-section { background:#f7f7f4; }
+    .division-section .center-heading .muted { font-size:13px; }
+    .division-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-top:30px; }
+    .division-card { padding:20px; }
+    .division-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:13px; }
+    .division-heading h3 { margin:0; color:var(--navy); font:600 18px var(--serif); }
+    .division-heading a { flex:0 0 auto; color:#8f741e; font-size:11px; font-weight:700; }
+    .division-heading a span { margin-left:4px; }
+    .preview-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .preview-card { min-width:0; border:1px solid #e7eaf0; border-radius:7px; background:#fafbfc; padding:12px; }
+    .preview-card h4 { margin:0 0 6px; color:var(--navy); font:600 12px var(--serif); }
+    .preview-card p { margin:0; color:#64748b; font-size:10px; line-height:1.55; }
     .why { background:#f7f7f4; }
     .center-heading { text-align: center; }
     .center-heading .muted { font-size: 13px; }
@@ -107,9 +143,9 @@ import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
     .invitation-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
     .invitation h2 { margin: 8px 0 0; font: 500 28px var(--serif); }
     .sr-only { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0; }
-    @media (max-width: 850px) { .services-grid { gap: 14px; } .service-card { grid-template-columns: 1fr; } .service-image-wrap { min-height: 175px; } .service-info { padding: 17px; } .benefits { grid-template-columns: repeat(2,1fr); } }
-    @media (max-width: 650px) { .hero { padding: 48px 0; } .hero-copy { max-width: 530px; } .services-grid { grid-template-columns: 1fr; } .service-card { grid-template-columns: minmax(125px,.8fr) 1.2fr; } .service-image-wrap { min-height: 170px; } .benefits { gap: 12px; } .benefit { padding: 17px 14px; } }
-    @media (max-width: 440px) { h1 { font-size: 34px; } .hero { padding: 40px 0; } .notify { width: 100%; } .notify input { width: 0; } .notify button { padding: 0 12px; } .invitation-inner { align-items: flex-start; flex-direction: column; } .benefits { grid-template-columns: 1fr 1fr; } .service-card { grid-template-columns: 1fr; } .service-image-wrap { min-height: 185px; } .service-info { padding: 16px; } }
+    @media (max-width: 850px) { .services-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .service-image-wrap { min-height: 170px; } .benefits { grid-template-columns: repeat(2,1fr); } }
+    @media (max-width: 650px) { .hero { padding: 48px 0; } .hero-copy { max-width: 530px; padding: 24px 18px; } .services-grid { gap: 14px; } .service-image-wrap { min-height: 145px; } .benefits { gap: 12px; } .benefit { padding: 17px 14px; } .division-grid { grid-template-columns:1fr; } }
+    @media (max-width: 440px) { h1 { font-size: 34px; } .hero { padding: 40px 0; } .notify { width: 100%; } .notify input { width: 0; } .notify button { padding: 0 12px; } .invitation-inner { align-items: flex-start; flex-direction: column; } .benefits { grid-template-columns: 1fr 1fr; } .services-grid { grid-template-columns:1fr; } .service-image-wrap { min-height: 175px; } .service-info { padding: 17px; } .service-info h3 { font-size: 19px; } .division-card { padding:15px; } .division-heading { align-items:flex-start; flex-direction:column; } }
   `]
 })
 export class HomeComponent {
@@ -117,10 +153,28 @@ export class HomeComponent {
   email = '';
   readonly feedback = signal('');
   readonly services = [
-    { name: 'Adventure Tours', caption: 'Find your wild', description: 'Small-group outdoor experiences led by local experts.', route: '/adventures', icon: '⌁', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQR385oWt1Js5My59qgWwdpFj093DUdyYzFnWSVYyCXVw&s=10' },
-    { name: 'Travel', caption: 'The journey, made easy', description: 'Compare buses, flights and cabs for your next trip.', route: '/travel', icon: '✈', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTICcUOr-lEusST5So8ErOSs3_lpFbExgmH0Ec_3fli7w&s=10' },
-    { name: 'Parcel Courier', caption: 'There, with care', description: 'Arrange parcel pickup and delivery with booking updates.', route: '/parcel', icon: '▣', image: 'https://as2.ftcdn.net/jpg/05/18/94/01/1000_F_518940142_G1QWOZ3hucEtiHqApfCLV5chMMbRfD1O.jpg' },
-    { name: 'Food Delivery', caption: 'A little joy, delivered', description: 'Discover local meals and have them delivered to you.', route: '/food', icon: '♨', image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1000&q=85' }
+    { id: 'adventures', name: 'Adventure Tours', caption: 'Find your wild', description: 'Guided outdoor escapes, from easy day hikes to memorable multi-day trips.', route: '/adventures', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQR385oWt1Js5My59qgWwdpFj093DUdyYzFnWSVYyCXVw&s=10' },
+    { id: 'travel', name: 'Travel', caption: 'The journey, made easy', description: 'Compare buses, flights and cabs, then keep your trip details together.', route: '/travel', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTICcUOr-lEusST5So8ErOSs3_lpFbExgmH0Ec_3fli7w&s=10' },
+    { id: 'parcel', name: 'Parcel Courier', caption: 'There, with care', description: 'Arrange a careful pickup and stay informed from collection to delivery.', route: '/parcel', image: 'https://as2.ftcdn.net/jpg/05/18/94/01/1000_F_518940142_G1QWOZ3hucEtiHqApfCLV5chMMbRfD1O.jpg' },
+    { id: 'food', name: 'Food Delivery', caption: 'A little joy, delivered', description: 'Find local favourites and have a fresh meal delivered to your door.', route: '/food', image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1000&q=85' }
+  ];
+  readonly divisions: Division[] = [
+    { name: 'Adventure Tours', route: '/adventures', previews: [
+      { name: 'Guided treks', description: 'Find a trail with local leaders and a clear plan.' },
+      { name: 'Water & wildlife', description: 'Discover rivers, coastlines and nature escapes.' }
+    ] },
+    { name: 'Travel', route: '/travel', previews: [
+      { name: 'Buses & flights', description: 'Compare ways to get there and book your seat.' },
+      { name: 'Routes & getaways', description: 'Browse popular connections and places to visit.' }
+    ] },
+    { name: 'Parcel Courier', route: '/parcel', previews: [
+      { name: 'Doorstep pickup', description: 'Schedule a pickup from home, work or shop.' },
+      { name: 'Track a delivery', description: 'Keep up with your parcel from handoff to arrival.' }
+    ] },
+    { name: 'Food Delivery', route: '/food', previews: [
+      { name: 'Local favourites', description: 'Explore nearby restaurants and signature dishes.' },
+      { name: 'Easy ordering', description: 'Choose a meal and follow your order to the door.' }
+    ] }
   ];
   readonly benefits = [
     { icon: '◎', title: 'One account, all of it', copy: 'A single, seamless experience across every Kenkeen service.' },
