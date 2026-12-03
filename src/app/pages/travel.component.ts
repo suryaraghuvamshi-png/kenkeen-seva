@@ -378,11 +378,25 @@ export class TravelComponent {
   async shareDestination(place: FeaturedPlace): Promise<void> {
     const shareData = { title: place.name, text: `${place.name} — ${place.duration} · From ₹${place.price.toLocaleString('en-IN')}`, url: window.location.href };
     try {
-      if (navigator.share) await navigator.share(shareData);
-      else if (navigator.clipboard) await navigator.clipboard.writeText(`${shareData.text}\n${shareData.url}`);
-      else this.showNotice('Use your browser menu to copy or share this destination.');
+      if (navigator.share) {
+        await navigator.share(shareData);
+        this.showNotice('Destination shared.');
+        return;
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+    }
+    await this.copyShareText(`${shareData.text}\n${shareData.url}`);
+  }
+
+  private async copyShareText(text: string): Promise<void> {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable');
+      await navigator.clipboard.writeText(text);
+      this.showNotice('Destination details copied. Paste them into a message to share.');
     } catch {
-      // Sharing can be cancelled without changing the existing page state.
+      const copiedText = window.prompt('Copy these destination details to share:', text);
+      this.showNotice(copiedText === null ? 'Sharing was cancelled.' : 'Destination details are ready to copy and share.');
     }
   }
 

@@ -299,6 +299,7 @@ interface AdventureReview {
     </div>
     
     </div>
+    <div class="share-toast" *ngIf="shareFeedback()" role="status" aria-live="polite">{{ shareFeedback() }}</div>
   `,
   styles: [`
     .adventure-hero{background:linear-gradient(90deg,#0b1d36ed 0%,#0b1d36b8 58%,#0b1d3620 100%),url('/assets/adventure-hero.png') center/cover no-repeat}
@@ -406,6 +407,7 @@ interface AdventureReview {
     .review-entry .btn{margin-top:10px}
     .review-notice{margin:8px 0 0;color:#426c49;font-size:12px}
     .review-photo{width:100%;max-height:180px;margin:10px 0;object-fit:cover;border-radius:7px}
+    .share-toast{position:fixed;z-index:40;right:24px;bottom:24px;max-width:min(440px,calc(100vw - 32px));border-radius:8px;background:var(--navy);padding:13px 17px;color:#fff;box-shadow:0 12px 32px #0a192f33;font-size:12px;line-height:1.5;overflow-wrap:anywhere;user-select:text}
     .booking-panel{position:sticky;top:0;border:1px solid #e5dcc8;border-radius:10px;background:#fff;padding:20px;box-shadow:0 12px 34px #0b1d3610}
     .booking-panel h3{margin:5px 0;color:var(--navy);font:600 21px/1.35 var(--serif)}
     .price-line{margin:0 0 15px;color:var(--muted)}
@@ -446,6 +448,7 @@ export class AdventuresComponent {
   readonly guestReviews = signal<AdventureReview[]>(this.readReviews());
   readonly reviewPhoto = signal('');
   readonly reviewNotice = signal('');
+  readonly shareFeedback = signal('');
 
   location = 'All';
   category = 'All';
@@ -914,14 +917,31 @@ export class AdventuresComponent {
       url: window.location.href
     };
     try {
-      if (navigator.share) await navigator.share(shareData);
-      else if (navigator.clipboard) {
-        await navigator.clipboard.writeText(`${shareData.text}\n${shareData.url}`);
-        this.reviewNotice.set('Adventure link copied to clipboard.');
+      if (navigator.share) {
+        await navigator.share(shareData);
+        this.showShareFeedback('Adventure shared.');
+        return;
       }
-    } catch {
-      // Sharing may be cancelled by the browser or operating system.
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
     }
+    await this.copyShareText(`${shareData.text}\n${shareData.url}`);
+  }
+
+  private async copyShareText(text: string): Promise<void> {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable');
+      await navigator.clipboard.writeText(text);
+      this.showShareFeedback('Adventure details copied. Paste them into a message to share.');
+    } catch {
+      const copiedText = window.prompt('Copy these adventure details to share:', text);
+      this.showShareFeedback(copiedText === null ? 'Sharing was cancelled.' : 'Adventure details are ready to copy and share.');
+    }
+  }
+
+  private showShareFeedback(message: string): void {
+    this.shareFeedback.set(message);
+    window.setTimeout(() => this.shareFeedback.set(''), 5000);
   }
 
   suggestedDates(): { value: string; label: string }[] {
