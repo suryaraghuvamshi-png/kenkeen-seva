@@ -1,4 +1,5 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { Router } from '@angular/router';
 
 export interface KenkeenOrder {
   id: string;
@@ -8,7 +9,16 @@ export interface KenkeenOrder {
   amount: number;
   status: string;
   createdAt: string;
+  paymentMethod?: string;
+  paymentStatus?: string;
 }
+
+export interface DemoUser {
+  name: string;
+  email: string;
+}
+
+export type PendingCheckout = Omit<KenkeenOrder, 'id' | 'createdAt' | 'paymentMethod' | 'paymentStatus'> & { id?: string };
 
 export interface EarlyAccessLead {
   email: string;
@@ -22,6 +32,7 @@ export interface BookingDraft {
 
 @Injectable({ providedIn: 'root' })
 export class KenkeenPlatformService {
+  private readonly router = inject(Router);
   private readonly storageAvailable = typeof localStorage !== 'undefined';
   readonly cities = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune', 'Kochi'];
   readonly selectedCity = signal(this.readCity());
@@ -29,6 +40,8 @@ export class KenkeenPlatformService {
   readonly orderCount = computed(() => this.orders().length);
   readonly cart = signal<{ name: string; quantity: number; price: number }[]>([]);
   readonly bookingDraft = signal<BookingDraft | null>(null);
+  readonly currentUser = signal<DemoUser | null>(this.readDemoUser());
+  readonly pendingCheckout = signal<PendingCheckout | null>(null);
 
   setCity(city: string): void {
     if (!this.cities.includes(city)) return;
@@ -47,13 +60,45 @@ export class KenkeenPlatformService {
     return true;
   }
 
-  addOrder(order: Omit<KenkeenOrder, 'id' | 'createdAt'>): KenkeenOrder {
-    const saved: KenkeenOrder = { ...order, id: `KS-${Date.now().toString().slice(-8)}`, createdAt: new Date().toISOString() };
+  addOrder(order: Omit<KenkeenOrder, 'id' | 'createdAt'> & { id?: string }): KenkeenOrder {
+    const saved: KenkeenOrder = { ...order, id: order.id ?? `KS-${Date.now().toString().slice(-8)}`, createdAt: new Date().toISOString() };
     const updated = [saved, ...this.orders()];
     this.orders.set(updated);
     this.bookingDraft.set(null);
     if (this.storageAvailable) localStorage.setItem('kenkeen_orders', JSON.stringify(updated));
     return saved;
+  }
+
+  setDemoUser(user: DemoUser): void {
+    this.currentUser.set(user);
+    if (this.storageAvailable) localStorage.setItem('kenkeen_demo_user', JSON.stringify(user));
+  }
+
+  signOut(): void {
+    this.currentUser.set(null);
+    if (this.storageAvailable) localStorage.removeItem('kenkeen_demo_user');
+  }
+
+  startCheckout(order: PendingCheckout): void {
+    this.pendingCheckout.set(order);
+    void this.router.navigateByUrl(this.currentUser() ? '/checkout' : '/account');
+  }
+
+  completeDemoPayment(paymentMethod: string): KenkeenOrder | null {
+    const checkout = this.pendingCheckout();
+    if (!checkout) return null;
+    const order = this.addOrder({
+      ...checkout,
+      paymentMethod,
+      paymentStatus: 'Demo only - not charged'
+    });
+    if (order.type === 'Food') this.cart.set([]);
+    this.pendingCheckout.set(null);
+    return order;
+  }
+
+  cancelCheckout(): void {
+    this.pendingCheckout.set(null);
   }
 
   setBookingDraft(draft: BookingDraft): void {
@@ -83,6 +128,18 @@ export class KenkeenPlatformService {
       return Array.isArray(value) ? value as EarlyAccessLead[] : [];
     } catch {
       return [];
+    }
+  }
+
+  private readDemoUser(): DemoUser | null {
+    if (typeof localStorage === 'undefined') return null;
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem('kenkeen_demo_user') ?? 'null');
+      if (typeof value !== 'object' || value === null || !('name' in value) || !('email' in value)) return null;
+      const user = value as DemoUser;
+      return typeof user.name === 'string' && typeof user.email === 'string' ? user : null;
+    } catch {
+      return null;
     }
   }
 }

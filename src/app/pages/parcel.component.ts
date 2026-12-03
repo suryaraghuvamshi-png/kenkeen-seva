@@ -21,13 +21,19 @@ import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
             <label class="field">Pickup address<input [(ngModel)]="pickup" name="pickup" placeholder="Street, area or landmark" required></label>
             <label class="field">Drop address<input [(ngModel)]="drop" name="drop" placeholder="Street, area or landmark" required></label>
           </div>
+          <div class="address-fields">
+            <label class="field">Pickup date<input type="date" [(ngModel)]="pickupDate" name="pickupDate" [min]="minDate" required></label>
+            <label class="field">Preferred pickup window<select [(ngModel)]="pickupWindow" name="pickupWindow" required><option value="" disabled>Choose a time window</option><option>9:00 AM–12:00 PM</option><option>12:00 PM–3:00 PM</option><option>3:00 PM–6:00 PM</option><option>6:00 PM–9:00 PM</option></select></label>
+          </div>
           <div class="form-grid">
             <label class="field">Package category<select [(ngModel)]="category" name="category" required><option value="" disabled>Select a category</option><option>Documents</option><option>Electronics</option><option>Fragile</option><option>Groceries</option></select></label>
             <label class="field">Package weight<select [(ngModel)]="weightTier" name="weight" required><option value="" disabled>Select a weight</option><option value="under1">&lt; 1 kg</option><option value="1to5">1–5 kg</option><option value="5to15">5–15 kg</option><option value="over15">15+ kg</option></select></label>
           </div>
+          <label class="field">Package size<select [(ngModel)]="packageSize" name="packageSize" required><option value="" disabled>Choose package size</option><option>Small · up to 20 × 15 × 10 cm</option><option>Medium · up to 40 × 30 × 20 cm</option><option>Large · over 40 × 30 × 20 cm</option></select></label>
           <div class="delivery-options"><label><input type="radio" name="speed" [(ngModel)]="speed" value="express" required><span><b>Express</b><small>Within 2–3 hours</small></span><i>+₹49</i></label><label><input type="radio" name="speed" [(ngModel)]="speed" value="same-day" required><span><b>Same-day</b><small>By 9:00 PM today</small></span><i>Included</i></label></div>
           <div class="price-breakdown" *ngIf="canEstimate()"><div><span>Base fare</span><b>₹{{ baseFare() }}</b></div><div><span>Delivery estimate</span><b>₹{{ distanceFare() }}</b></div><div><span>{{ speed === 'express' ? 'Express handling' : 'Same-day delivery' }}</span><b>{{ speed === 'express' ? '₹49' : 'Included' }}</b></div><div class="total"><span>Estimated total</span><b>₹{{ totalFare() }}</b></div></div>
-          <p class="estimate-prompt" *ngIf="!canEstimate()">Enter both locations and select the package details and delivery speed to see your estimate.</p>
+          <p class="estimate-prompt" *ngIf="!canEstimate()">Enter both locations, choose a pickup date and window, and select package details and delivery speed to see your estimate.</p>
+          <p class="estimate-note">This is a demo estimate. Final availability and courier pricing may differ.</p>
           <button type="submit" class="btn btn-gold place-btn" [disabled]="!canEstimate()">Schedule a pickup <span>→</span></button>
         </form>
         <div class="trust-strip" aria-label="Parcel service and restricted-items information">
@@ -60,7 +66,7 @@ import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
     .trust-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:18px;border-top:1px solid var(--line);padding-top:16px}.trust-item{display:flex;align-items:flex-start;gap:8px;min-width:0;border:1px solid #e8e4d760;border-radius:7px;background:#faf9f5;padding:10px 8px}.trust-icon{display:grid;flex:0 0 25px;width:25px;height:25px;place-items:center;border-radius:50%;background:#fbf0d2;color:#765b0d;font-size:12px;font-weight:700}.trust-item h3{margin:1px 0 5px;color:#0a192f;font:600 11px var(--serif)}.trust-item p{margin:0;color:#334155;font-size:10px;line-height:1.55}.trust-item.restricted{border-color:#efd9cb;background:#fff8f4}.trust-item.restricted .trust-icon{background:#fce5d8;color:#87391c}.trust-item.restricted h3{color:#71391f}
     .parcel-guide{margin-top:42px;border-radius:12px;background:#f4f6f8;padding:26px}.guide-heading{display:flex;align-items:end;justify-content:space-between;gap:25px;margin-bottom:19px}.guide-heading p{max-width:400px;margin:0 0 9px;color:#334155;font-size:12px;line-height:1.7}.guide-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.guide-grid article{border:1px solid #dfe4ea;border-radius:8px;background:#fff;padding:19px}.guide-grid article>span{display:grid;width:27px;height:27px;place-items:center;border-radius:50%;background:#fbf0d2;color:#765b0d;font-size:10px;font-weight:700}.guide-grid h3{margin:12px 0 7px;color:#0a192f;font:600 13px var(--serif)}.guide-grid p{margin:0;color:#334155;font-size:11px;line-height:1.7}.policy-note{margin:14px 0 0;border-left:3px solid #b75c2f;border-radius:0 5px 5px 0;background:#fff4ed;padding:12px 15px;color:#71391f;font-size:11px;line-height:1.6}.policy-note strong{color:#71391f}
     .parcel-layout{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:start}.quote-card{padding:27px}.quote-card .section-title{font-size:28px}.quote-card>.muted{margin:0 0 18px;font-size:12px}.estimate-toggle{display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;border:1px solid #e4d7a8;border-radius:6px;background:#fbf5e5;padding:0 13px;color:#765b0d;font-size:12px;font-weight:700;text-align:left;cursor:pointer}.estimate-toggle span:last-child{font-size:18px}.estimate-prompt{margin:13px 0;color:var(--muted);font-size:10px;line-height:1.6}.address-fields,.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:14px 0}.field{font-size:11px}.field input,.field select{font-size:11px}.delivery-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:17px 0}.delivery-options label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:12px;cursor:pointer}.delivery-options input{accent-color:#b6942a}.delivery-options span{display:grid;gap:4px;flex:1}.delivery-options b{color:var(--navy);font-size:11px}.delivery-options small{color:var(--muted);font-size:9px}.delivery-options i{color:#a98719;font-size:9px;font-style:normal;font-weight:700}
-    .price-breakdown{border-top:1px solid var(--line);padding-top:10px}.price-breakdown div{display:flex;justify-content:space-between;padding:7px 0;color:var(--muted);font-size:11px}.price-breakdown b{color:var(--slate)}.price-breakdown .total{margin-top:5px;border-top:1px dashed #dfe3e9;padding-top:13px;color:var(--navy);font-size:13px;font-weight:700}.price-breakdown .total b{color:var(--navy);font-size:18px}.place-btn{width:100%;margin-top:13px}.place-btn:disabled{opacity:.5;cursor:not-allowed}
+    .price-breakdown{border-top:1px solid var(--line);padding-top:10px}.price-breakdown div{display:flex;justify-content:space-between;padding:7px 0;color:var(--muted);font-size:11px}.price-breakdown b{color:var(--slate)}.price-breakdown .total{margin-top:5px;border-top:1px dashed #dfe3e9;padding-top:13px;color:var(--navy);font-size:13px;font-weight:700}.price-breakdown .total b{color:var(--navy);font-size:18px}.estimate-note{margin:8px 0;color:#7a6322;font-size:10px;line-height:1.5}.place-btn{width:100%;margin-top:13px}.place-btn:disabled{opacity:.5;cursor:not-allowed}
     .tracking{overflow:hidden}.tracking-head{background:#f9f7ef;padding:25px}.tracking-head h2{margin:8px 0;color:var(--navy);font:600 22px var(--serif)}.tracking-head p{margin:0;color:var(--muted);font-size:11px;line-height:1.6}.tracking-list{padding:17px 24px 4px}.tracking-step{position:relative;display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:11px;min-height:63px;color:#a6afbb}.tracking-step:not(:last-child):after{position:absolute;top:43px;left:15px;width:1px;height:26px;background:#dfe3e9;content:''}.tracking-step.complete:after{background:#c9aa4c}.step-icon{display:grid;width:31px;height:31px;place-items:center;border:1px solid #dfe3e9;border-radius:50%;background:#fff;font-size:13px}.tracking-step.complete .step-icon{border-color:var(--gold);background:#fbf4df;color:#8f711a}.tracking-step div{display:grid;gap:4px}.tracking-step b{font-size:11px}.tracking-step small{font-size:9px}.tracking-step.complete b{color:var(--navy)}.tracking-step.current b{color:#987917}.step-time{color:var(--muted)}.demo-link{display:block;width:100%;border:0;border-top:1px solid var(--line);background:#fff;padding:16px;color:#a98719;font-size:11px;font-weight:700;text-align:center}.demo-link span{margin-left:7px}
     @media(max-width:850px){.parcel-hero-inner{grid-template-columns:1fr minmax(180px,.7fr);gap:22px}.parcel-layout{grid-template-columns:1fr}.tracking{display:grid;grid-template-columns:.8fr 1.2fr}.tracking-head{grid-row:span 2}.tracking-list{padding-top:10px}.demo-link{grid-column:2}}
     @media(max-width:700px){.division-gallery figure{height:165px}.tier-grid{grid-template-columns:1fr}}
@@ -71,10 +77,14 @@ import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
 })
 export class ParcelComponent {
   private readonly platform = inject(KenkeenPlatformService);
+  readonly minDate = this.today();
   pickup = '';
   drop = '';
+  pickupDate = this.minDate;
+  pickupWindow = '';
   category = '';
   weightTier = '';
+  packageSize = '';
   speed: 'express' | 'same-day' | '' = '';
   readonly formOpen = signal(false);
   readonly trackingStage = signal(0);
@@ -96,7 +106,7 @@ export class ParcelComponent {
     { title: 'Delivered', description: 'Safely at the doorstep', time: 'Complete', icon: '⌂' }
   ];
   canEstimate(): boolean {
-    return Boolean(this.pickup.trim() && this.drop.trim() && this.category && this.weightTier && this.speed);
+    return Boolean(this.pickup.trim() && this.drop.trim() && this.pickupDate >= this.minDate && this.pickupWindow && this.category && this.weightTier && this.packageSize && this.speed);
   }
   baseFare(): number {
     return this.weightPrice(this.weightTier) + (this.category === 'Fragile' ? 25 : this.category === 'Electronics' ? 15 : 0);
@@ -119,9 +129,16 @@ export class ParcelComponent {
       this.showNotice('Complete the locations and parcel details to continue.');
       return;
     }
-    this.platform.addOrder({ type: 'Parcel', title: `${this.category} delivery`, detail: `${this.pickup} → ${this.drop} · ${this.speed === 'express' ? 'Express' : 'Same-day'}`, amount: this.totalFare(), status: 'Order placed' });
+    this.platform.startCheckout({ type: 'Parcel', title: `${this.category} delivery`, detail: `${this.pickup} → ${this.drop} · ${this.pickupDate}, ${this.pickupWindow} · ${this.packageSize} · ${this.speed === 'express' ? 'Express' : 'Same-day'}`, amount: this.totalFare(), status: 'Order placed' });
     this.trackingStage.set(0);
-    this.showNotice('Pickup scheduled! Follow your parcel in My Bookings.');
+    this.showNotice('Continue to checkout to confirm your pickup.');
   }
   private showNotice(message: string): void { this.notice.set(message); setTimeout(() => this.notice.set(''), 3500); }
+
+  private today(): string {
+    const date = new Date();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${month}-${day}`;
+  }
 }

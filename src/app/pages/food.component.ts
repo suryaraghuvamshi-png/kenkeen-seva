@@ -420,10 +420,10 @@ export class FoodComponent {
   placeFoodOrder(restaurant: Restaurant): void { this.selectedRestaurant.set(null); this.cartOpen.set(true); this.notice.set(`${restaurant.name} added to your order.`); setTimeout(() => this.notice.set(''), 2500); }
   checkout(): void {
     if (!this.cartItems().length) return;
-    this.platform.addOrder({ type: 'Food', title: 'Your Kenkeen meal', detail: `${this.cartCount()} items · delivery to ${this.platform.selectedCity()}`, amount: this.cartTotal(), status: 'Preparing' });
-    this.platform.cart.set([]);
+    const items = this.cartItems().map((item) => `${item.quantity} × ${item.name}`).join(', ');
+    this.platform.startCheckout({ type: 'Food', title: 'Your Kenkeen meal', detail: `${items} · delivery to ${this.platform.selectedCity()}`, amount: this.cartTotal(), status: 'Order placed' });
     this.cartOpen.set(false);
-    this.notice.set('Order placed! Keep an eye on it in My Bookings.');
+    this.notice.set('Continue to checkout to place your order.');
     setTimeout(() => this.notice.set(''), 3500);
   }
 }

@@ -1,172 +1,1060 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgForm } from '@angular/forms';
 import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
 
-interface Tour {
+interface AdventurePlace {
   name: string;
   region: string;
-  difficulty: string;
   category: string;
-  days: number;
+  difficulty: string;
+  fitness?: 'Low' | 'Moderate' | 'High';
+  guide?: string;
+  meals?: string;
+  emergencyContact?: string;
+  altitude: string;
+  duration: string;
+  bestSeason: string;
   price: number;
-  rating: string;
-  image: string;
-  description: string;
-  highlights: string[];
-  itinerary: string[];
+  brief: string;
+  history: string;
+  travelPlanning: {
+    baseCamp: string;
+    howToReach: {
+      airport: string;
+      railwayStation: string;
+      roadRoute: string;
+    };
+    permitsAndFitness: string;
+    packingEssentials: string[];
+  };
+  gallery: { src: string; alt: string }[];
+}
+
+interface AdventureBooking {
+  id: string;
+  place: string;
+  date: string;
+  travelers: number;
+  name: string;
+  phone: string;
+  pickupCity: string;
+  total: number;
+}
+
+interface AdventureReview {
+  adventure: string;
+  rating: number;
+  name: string;
+  comment: string;
+  photo?: string;
+  createdAt: string;
 }
 
 @Component({
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <section class="service-hero adventure-hero"><div class="container"><span class="eyebrow">GO BEYOND THE EVERYDAY</span><h1>Explore the <span class="gold-text">Extraordinary.</span></h1><p>Discover breathtaking destinations, exciting adventures, and unforgettable travel experiences. From peaceful getaways to thrilling outdoor activities, we bring you carefully planned journeys, comfortable stays, and personalized services. All you need to do is choose your destination and enjoy every moment.</p></div></section>
-    <section class="division-overview"><div class="container">
-      <article class="definition-card card"><span class="eyebrow">WHAT IS AN ADVENTURE TOUR?</span><h2>Go further, with a plan.</h2><p>An adventure tour is a guided outdoor experience that pairs active exploration with local expertise, suitable equipment and thoughtful safety planning.</p></article>
-      <div class="division-gallery" aria-label="Adventure tour photo gallery"><figure *ngFor="let photo of gallery"><img [src]="photo.src" [alt]="photo.alt" loading="lazy"><figcaption>{{ photo.caption }}</figcaption></figure></div>
-      <!-- <section class="tier-section" aria-labelledby="adventure-tiers"><div class="tier-heading"><span class="eyebrow">COMFORT FOR EVERY KIND OF JOURNEY</span><h2 id="adventure-tiers" class="section-title">Hospitality &amp; facilities</h2><p>Choose the support and comfort level that suits your trip.</p></div><div class="tier-grid"><article class="tier-card card" *ngFor="let tier of hospitalityTiers"><span class="tier-level">{{ tier.level }}</span><h3>{{ tier.name }}</h3><dl><div><dt>Stay</dt><dd>{{ tier.stay }}</dd></div><div><dt>Guidance &amp; gear</dt><dd>{{ tier.guidance }}</dd></div><div><dt>Meals &amp; support</dt><dd>{{ tier.support }}</dd></div></dl></article></div></section> -->
-    </div></section>
-    <section class="category-section"><div class="container">
-      <div class="section-heading"><div><span class="eyebrow">CHOOSE YOUR KIND OF THRILL</span><h2 class="section-title">Seven ways to seek adventure</h2></div><p>Find an experience that matches your energy, comfort level and sense of curiosity.</p></div>
-      <div class="category-grid">
-        <article class="category-card" *ngFor="let item of categories">
-          <span class="category-icon">{{ item.icon }}</span><h3>{{ item.name }}</h3><p>{{ item.activities }}</p>
+    <div class="adventure-page">
+    <section class="service-hero adventure-hero">
+      <div class="container">
+        <span class="eyebrow">GO BEYOND THE EVERYDAY</span>
+        <h1>Explore the <span class="gold-text">Extraordinary.</span></h1>
+        <p>Discover breathtaking destinations, exciting adventures, and unforgettable travel experiences. From peaceful getaways to thrilling outdoor activities, we bring you carefully planned journeys, comfortable stays, and personalized services. All you need to do is choose your destination and enjoy every moment.</p>
+      </div>
+    </section>
+
+    <section class="division-overview">
+      <div class="container">
+        <article class="definition-card card">
+          <span class="eyebrow">WHAT IS AN ADVENTURE TOUR?</span>
+          <h2>Go further, with a plan.</h2>
+          <p>An adventure tour pairs active exploration with local knowledge and thoughtful safety planning, so you can focus on the landscapes, people and stories along the way.</p>
         </article>
-      </div>
-    </div></section>
-    <section class="page-section"><div class="container">
-      <div class="intro-row"><div><span class="eyebrow">CURATED FOR YOU</span><h2 class="section-title">Find your next story</h2></div><div class="filters">
-        <select class="control" aria-label="Filter by location" [(ngModel)]="location"><option value="All">All locations</option><option *ngFor="let region of regions" [value]="region">{{ region }}</option></select>
-        <select class="control" aria-label="Filter by adventure type" [(ngModel)]="category"><option value="All">All adventures</option><option *ngFor="let item of categories">{{ item.name }}</option></select>
-        <select class="control" aria-label="Filter by difficulty" [(ngModel)]="difficulty"><option value="All">All levels</option><option>Easy</option><option>Moderate</option><option>Challenging</option></select>
-        <select class="control" aria-label="Filter by duration" [(ngModel)]="duration"><option value="Any">Any duration</option><option value="short">1–2 days</option><option value="long">3+ days</option></select>
-        <select class="control" aria-label="Filter by budget" [(ngModel)]="budget"><option value="Any">Any budget</option><option value="under">Under ₹5,000</option><option value="over">₹5,000+</option></select>
-      </div></div>
-      <div class="tour-grid">
-        <article class="tour card" *ngFor="let tour of filteredTours()">
-          <div class="tour-image" [style.background-image]="'url(' + tour.image + ')'"><span class="rating">★ {{ tour.rating }}</span></div>
-          <div class="tour-body"><div class="tour-meta">{{ tour.region }} <span>·</span> {{ tour.days }} days <span>·</span> {{ tour.difficulty }}</div><h3>{{ tour.name }}</h3><p>{{ tour.description }}</p><div class="tour-highlights"><span *ngFor="let highlight of tour.highlights">{{ highlight }}</span></div><div class="tour-bottom"><strong>₹{{ tour.price | number }} <small>/ person</small></strong><button class="text-btn" (click)="openTour(tour)">Explore →</button></div></div>
-        </article>
-        <p class="empty" *ngIf="filteredTours().length === 0">No journeys match those filters. Try broadening your search.</p>
-      </div>
-    </div></section>
-    <section class="safety-section"><div class="container">
-      <div class="safety-heading"><div><span class="eyebrow">YOUR CONFIDENCE COMES FIRST</span><h2 class="section-title">Adventure, with safety built in</h2></div><p>Every outing follows a prepared safety plan. The goal is not to remove excitement, but to help you enjoy it responsibly.</p></div>
-      <div class="safety-grid">
-        <article><span>01</span><h3>Qualified leaders</h3><p>Certified, experienced guides lead every trip and hold current first-aid training.</p></article>
-        <article><span>02</span><h3>Checked equipment</h3><p>Helmets, harnesses and activity gear are inspected and fitted before every session.</p></article>
-        <article><span>03</span><h3>Clear readiness checks</h3><p>We confirm fitness, weather, skill level and health requirements before confirming a booking.</p></article>
-        <article><span>04</span><h3>Prepared for emergencies</h3><p>Routes include communication plans, emergency contacts and access to local support.</p></article>
-      </div>
-      <div class="safety-note"><strong>Please participate safely:</strong> Follow your guide, disclose relevant health conditions, wear the provided equipment and do not attempt an activity beyond your comfort or fitness level.</div>
-    </div></section>
-    <div class="overlay" *ngIf="selectedTour() as tour" (click)="selectedTour.set(null)">
-      <section class="tour-modal card" role="dialog" aria-modal="true" [attr.aria-label]="tour.name" (click)="$event.stopPropagation()">
-        <button class="close" (click)="selectedTour.set(null)" aria-label="Close">×</button><div class="modal-image" [style.background-image]="'url(' + tour.image + ')'"></div>
-        <div class="modal-content"><span class="eyebrow">{{ tour.category }} · {{ tour.region }} · {{ tour.days }} DAYS</span><h2>{{ tour.name }}</h2><p>{{ tour.description }} Includes expert trip leaders, local stays and all listed activities. Travel to the meeting point is not included.</p>
-          <div class="modal-highlights"><span *ngFor="let highlight of tour.highlights">{{ highlight }}</span></div>
-          <h3>Your itinerary</h3><details *ngFor="let day of tour.itinerary; let i = index" [open]="i === 0"><summary>Day {{ i + 1 }} <span>{{ day }}</span></summary><p>Settle in, meet your local guide and enjoy a thoughtfully planned day at an easy pace.</p></details>
-          <div class="booking-fields"><label class="field">Choose a batch<select [(ngModel)]="batch"><option>Dec 14 – Dec 16, 2026</option><option>Jan 09 – Jan 11, 2027</option><option>Feb 20 – Feb 22, 2027</option></select></label><label class="field">Travellers<input type="number" min="1" max="12" [(ngModel)]="travellers"></label></div>
-          <div class="modal-footer"><strong>₹{{ tour.price * travellers | number }} <small>total</small></strong><button class="btn btn-gold" (click)="book(tour)">Reserve your place</button></div>
+        <div class="division-gallery" aria-label="Adventure inspiration gallery">
+          <figure *ngFor="let photo of inspirationGallery">
+            <img [src]="photo.src" [alt]="photo.alt" loading="lazy">
+            <figcaption>{{ photo.caption }}</figcaption>
+          </figure>
         </div>
+      </div>
+    </section>
+
+    <section class="category-section">
+      <div class="container">
+        <div class="section-heading">
+          <div><span class="eyebrow">CHOOSE YOUR KIND OF THRILL</span><h2 class="section-title">Seven ways to seek adventure</h2></div>
+          <p>From mountain trails to river rapids, find an experience that matches your curiosity and comfort level.</p>
+        </div>
+        <div class="category-grid">
+          <article class="category-card" *ngFor="let way of adventureWays">
+            <span class="category-icon">{{ way.icon }}</span>
+            <h3>{{ way.name }}</h3>
+            <p>{{ way.activities }}</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="page-section destinations">
+      <div class="container">
+        <div class="section-heading">
+          <div><span class="eyebrow">CURATED FOR YOU</span><h2 class="section-title">Find your next story</h2></div>
+          <p>Every destination includes the details you need to plan with confidence, from local context to what to pack.</p>
+        </div>
+        <div class="filters">
+          <select class="control" aria-label="Filter by region" [(ngModel)]="location">
+            <option value="All">All regions</option>
+            <option *ngFor="let region of regions" [value]="region">{{ region }}</option>
+          </select>
+          <select class="control" aria-label="Filter by adventure category" [(ngModel)]="category">
+            <option value="All">All adventures</option>
+            <option *ngFor="let item of categories" [value]="item">{{ item }}</option>
+          </select>
+          <select class="control" aria-label="Filter by difficulty" [(ngModel)]="difficulty">
+            <option value="All">All levels</option><option>Easy</option><option>Moderate</option><option>Challenging</option>
+          </select>
+          <select class="control" aria-label="Filter by duration" [(ngModel)]="duration">
+            <option value="Any">Any duration</option><option value="short">1–2 days</option><option value="long">3+ days</option>
+          </select>
+          <select class="control" aria-label="Filter by budget" [(ngModel)]="budget">
+            <option value="Any">Any budget</option><option value="under">Under ₹5,000</option><option value="over">₹5,000+</option>
+          </select>
+          <select class="control" aria-label="Filter by fitness level" [(ngModel)]="fitness">
+            <option value="Any">Any fitness level</option><option>Low</option><option>Moderate</option><option>High</option>
+          </select>
+        </div>
+
+        <div class="tour-grid">
+          <article class="tour card" *ngFor="let place of filteredPlaces()">
+            <div class="tour-image-wrap">
+              <img class="tour-image" [src]="place.gallery[0].src" [alt]="place.gallery[0].alt" loading="lazy">
+              <button class="wishlist-button" type="button" [class.saved]="isWishlisted(place)" (click)="toggleWishlist(place)" [attr.aria-label]="(isWishlisted(place) ? 'Remove ' : 'Save ') + place.name">
+                {{ isWishlisted(place) ? '♥' : '♡' }}
+              </button>
+              <button class="share-button" type="button" (click)="shareAdventure(place)" [attr.aria-label]="'Share ' + place.name">↗</button>
+            </div>
+            <div class="tour-body">
+              <div class="tour-meta">{{ place.region }} <span>·</span> {{ place.duration }} <span>·</span> {{ place.difficulty }}</div>
+              <h3>{{ place.name }}</h3>
+              <p>{{ place.brief.split('\\n\\n')[0] }}</p>
+              <div class="tour-tags"><span>{{ place.category }}</span><span>{{ place.bestSeason }}</span></div>
+              <div class="tour-facts"><span><b>Fitness</b> {{ fitnessLevel(place) }}</span><span><b>Guide</b> {{ guideInfo(place) }}</span></div>
+              <div class="tour-bottom">
+                <strong>₹{{ place.price | number }} <small>/ person</small></strong>
+                <button class="btn btn-gold explore-btn" type="button" (click)="openPlace(place)">Explore Details &amp; Book</button>
+              </div>
+            </div>
+          </article>
+          <p class="empty card" *ngIf="filteredPlaces().length === 0">No adventures match those filters. Try broadening your search.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="reviews-section">
+      <div class="container">
+        <div class="section-heading">
+          <div><span class="eyebrow">A LITTLE LOVE FROM THE TRAIL</span><h2 class="section-title">Traveler reviews</h2></div>
+        </div>
+        <div class="review-grid">
+          <article class="review-card card" *ngFor="let review of visibleReviews()">
+            <div class="review-top">
+              <span class="review-stars" role="img" [attr.aria-label]="review.rating + ' out of 5 stars'">{{ '★'.repeat(review.rating) }}{{ '☆'.repeat(5 - review.rating) }}</span>
+              <span class="review-sample">{{ review.createdAt ? 'Guest review' : 'Sample' }}</span>
+            </div>
+            <blockquote>“{{ review.comment }}”</blockquote>
+            <img class="review-photo" *ngIf="review.photo" [src]="review.photo" alt="Photo shared by an adventure guest">
+            <div class="review-author">
+              <strong>{{ review.adventure }}</strong>
+              <span>{{ review.name || 'Adventure guest' }}</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="safety-section">
+      <div class="container">
+        <div class="section-heading">
+          <div><span class="eyebrow">YOUR CONFIDENCE COMES FIRST</span><h2 class="section-title">Adventure, with safety built in</h2></div>
+          <p>Good preparation helps you enjoy the experience responsibly. Follow local guidance and check current conditions before setting out.</p>
+        </div>
+        <div class="safety-grid">
+          <article *ngFor="let point of safetyPoints">
+            <span>{{ point.number }}</span><h3>{{ point.title }}</h3><p>{{ point.description }}</p>
+          </article>
+        </div>
+        <div class="safety-note"><strong>Travel thoughtfully:</strong> Share relevant health information with your guide, use the recommended equipment and never attempt an activity beyond your ability or the conditions.</div>
+      </div>
+    </section>
+
+    <div class="overlay" *ngIf="selectedPlace() as place" (click)="closePlace()">
+      <section class="detail-modal card" role="dialog" aria-modal="true" [attr.aria-label]="place.name" (click)="$event.stopPropagation()">
+        <button class="close" type="button" (click)="closePlace()" aria-label="Close destination details">×</button>
+        <div class="detail-heading">
+          <span class="eyebrow">{{ place.category }} · {{ place.region }}</span>
+          <h2>{{ place.name }}</h2>
+        </div>
+        <div class="gallery">
+          <img class="gallery-main" [src]="place.gallery[activeImage()].src" [alt]="place.gallery[activeImage()].alt">
+          <div class="gallery-thumbnails" aria-label="Destination photo gallery">
+            <button type="button" *ngFor="let photo of place.gallery; let i = index" [class.active]="activeImage() === i" (click)="activeImage.set(i)" [attr.aria-label]="'Show photo ' + (i + 1) + ' of ' + place.name">
+              <img [src]="photo.src" [alt]="photo.alt" loading="lazy">
+            </button>
+          </div>
+        </div>
+
+        <div class="detail-layout">
+          <div class="place-information">
+            <div class="stats">
+              <div><span>Altitude</span><strong>{{ place.altitude }}</strong></div>
+              <div><span>Duration</span><strong>{{ place.duration }}</strong></div>
+              <div><span>Difficulty</span><strong>{{ place.difficulty }}</strong></div>
+              <div><span>Best season</span><strong>{{ place.bestSeason }}</strong></div>
+            </div>
+            <section class="info-section">
+              <span class="eyebrow">THE EXPERIENCE</span><h3>What makes this place special</h3>
+              <p *ngFor="let paragraph of paragraphs(place.brief)">{{ paragraph }}</p>
+            </section>
+            <section class="history-section">
+              <span class="eyebrow">PLACE &amp; MEMORY</span><h3>History of the place</h3><p>{{ place.history }}</p>
+            </section>
+            <section class="planning-section">
+              <span class="eyebrow">BEFORE YOU GO</span><h3>Travel planning guide</h3>
+              <div class="planning-grid">
+                <article class="planning-card"><h4>Base camp</h4><p>{{ place.travelPlanning.baseCamp }}</p></article>
+                <article class="planning-card"><h4>Trip inclusions</h4><p><b>Guide:</b> {{ guideInfo(place) }}<br><b>Meals:</b> {{ mealInfo(place) }}</p></article>
+                <article class="planning-card"><h4>How to reach</h4>
+                  <ul><li><b>Nearest airport</b> {{ place.travelPlanning.howToReach.airport }}</li><li><b>Railway station</b> {{ place.travelPlanning.howToReach.railwayStation }}</li><li><b>By road</b> {{ place.travelPlanning.howToReach.roadRoute }}</li></ul>
+                </article>
+                <article class="planning-card"><h4>Permits &amp; fitness</h4><p>{{ place.travelPlanning.permitsAndFitness }}</p></article>
+                <article class="planning-card"><h4>Packing essentials</h4><ul><li *ngFor="let item of place.travelPlanning.packingEssentials">{{ item }}</li></ul></article>
+                <article class="planning-card safety-card"><h4>Safety & emergency</h4><p>Follow the guide’s briefing, activity rules and weather instructions. Emergency contact: <b>{{ place.emergencyContact || '112' }}</b></p></article>
+              </div>
+            </section>
+            <section class="review-entry">
+              <span class="eyebrow">SHARE YOUR EXPERIENCE</span>
+              <h3>Leave a guest review</h3>
+              <div class="rating-picker" role="group" aria-label="Choose review rating">
+                <button type="button" *ngFor="let rating of [1,2,3,4,5]" [class.active]="reviewRating >= rating" (click)="reviewRating = rating" [attr.aria-label]="rating + ' stars'">★</button>
+              </div>
+              <div class="review-form-grid">
+                <label class="field">Your name<input type="text" [(ngModel)]="reviewName" name="reviewName" maxlength="60" placeholder="Guest name"></label>
+                <div class="field"><span>Photo</span><label class="photo-upload"><input type="file" accept="image/*" (change)="onReviewPhotoSelected($event)" aria-label="Upload review photo"><span>{{ reviewPhoto() ? 'Photo selected' : 'Choose a photo' }}</span></label></div>
+              </div>
+              <label class="field">Review<textarea [(ngModel)]="reviewComment" name="reviewComment" rows="3" maxlength="500" placeholder="How was the adventure?"></textarea></label>
+              <button class="btn btn-outline" type="button" (click)="submitReview(place)">Post guest review</button>
+              <p class="review-notice" *ngIf="reviewNotice()">{{ reviewNotice() }}</p>
+            </section>
+          </div>
+
+          <aside class="booking-panel">
+            <ng-container *ngIf="confirmation() as booking; else bookingForm">
+              <span class="eyebrow">YOU’RE GOING PLACES</span><h3>Booking confirmed</h3>
+              <p class="receipt-id">Booking ID <strong>{{ booking.id }}</strong></p>
+              <dl class="receipt">
+                <div><dt>Adventure</dt><dd>{{ booking.place }}</dd></div>
+                <div><dt>Travel date</dt><dd>{{ booking.date | date:'mediumDate' }}</dd></div>
+                <div><dt>Travelers</dt><dd>{{ booking.travelers }}</dd></div>
+                <div><dt>Lead traveler</dt><dd>{{ booking.name }}</dd></div>
+                <div><dt>Pickup city</dt><dd>{{ booking.pickupCity }}</dd></div>
+                <div class="receipt-total"><dt>Total price</dt><dd>₹{{ booking.total | number }}</dd></div>
+              </dl>
+              <p class="confirmation-note" role="status">Your booking is saved in My Bookings.</p>
+              <button class="btn btn-gold full-button" type="button" (click)="closePlace()">Done</button>
+            </ng-container>
+            <ng-template #bookingForm>
+              <span class="eyebrow">YOUR ADVENTURE STARTS HERE</span><h3>Book this adventure</h3>
+              <p class="price-line"><strong>₹{{ place.price | number }}</strong> per person</p>
+              <div class="available-dates" aria-label="Suggested available dates">
+                <span>Suggested dates</span>
+                <button type="button" *ngFor="let date of suggestedDates()" [class.active]="travelDate === date.value" (click)="travelDate = date.value">{{ date.label }}</button>
+              </div>
+              <p class="group-discount" *ngIf="travelers >= 5">{{ groupDiscountPercent() }}% group discount applied</p>
+              <form #form="ngForm" (ngSubmit)="book(place, form)">
+                <label class="field">Travel date
+                  <input type="date" name="travelDate" [(ngModel)]="travelDate" [min]="minDate" required>
+                </label>
+                <label class="field">Number of travelers
+                  <input type="number" name="travelers" [(ngModel)]="travelers" min="1" max="12" step="1" required>
+                </label>
+                <label class="field">Full name
+                  <input type="text" name="fullName" [(ngModel)]="fullName" autocomplete="name" maxlength="100" required>
+                </label>
+                <label class="field">Phone number
+                  <input type="tel" name="phone" [(ngModel)]="phone" autocomplete="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number" required>
+                </label>
+                <label class="field">Pickup city
+                  <input type="text" name="pickupCity" [(ngModel)]="pickupCity" autocomplete="address-level2" maxlength="80" required>
+                </label>
+                <div class="total-line"><span>Total for {{ travelers }} traveler{{ travelers === 1 ? '' : 's' }}</span><strong><small *ngIf="travelers >= 5">₹{{ place.price * travelers | number }}</small> ₹{{ bookingTotal(place) | number }}</strong></div>
+                <button class="btn btn-gold full-button" type="submit" [disabled]="!form.valid">Confirm booking</button>
+              </form>
+            </ng-template>
+          </aside>
+        </div>
+        
       </section>
+      
     </div>
-    <div class="toast" *ngIf="notice()">{{ notice() }}</div>
+    
+    </div>
   `,
   styles: [`
-    .adventure-hero{background:linear-gradient(90deg,#0a192fe8 0%,#0a192fc2 48%,#0a192f2b 100%),url('/assets/adventure-hero.png') center / cover no-repeat}
-    .division-overview{padding:42px 0 0}.definition-card{border-left:4px solid var(--gold);padding:22px 26px}.definition-card h2{margin:8px 0;color:var(--navy);font:600 24px var(--serif)}.definition-card p{max-width:780px;margin:0;color:var(--muted);font-size:13px;line-height:1.75}
-    .division-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin:22px 0 42px}.division-gallery figure{position:relative;height:205px;overflow:hidden;margin:0;border-radius:8px;background:#e8edf0}.division-gallery img{width:100%;height:100%;object-fit:cover}.division-gallery figcaption{position:absolute;right:0;bottom:0;left:0;background:linear-gradient(transparent,#071323c9);padding:25px 14px 12px;color:#fff;font-size:11px;font-weight:700}
-    .tier-section{padding-bottom:10px}.tier-heading{margin-bottom:18px}.tier-heading .section-title{margin-bottom:5px}.tier-heading p{margin:0;color:var(--muted);font-size:12px}.tier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.tier-card{padding:18px}.tier-level{color:#9a7a12;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}.tier-card h3{margin:7px 0 14px;color:var(--navy);font:600 17px var(--serif)}.tier-card dl{margin:0}.tier-card dl div{display:grid;grid-template-columns:105px 1fr;gap:8px;border-top:1px solid var(--line);padding:9px 0}.tier-card dt{color:#8791a0;font-size:10px}.tier-card dd{margin:0;color:var(--slate);font-size:10px;line-height:1.5}
-    .category-section { background:#f7f8fa; padding:54px 0; }.section-heading,.safety-heading { display:flex; align-items:end; justify-content:space-between; gap:30px; margin-bottom:24px; }.section-heading p,.safety-heading p { max-width:430px; color:var(--muted); font-size:12px; line-height:1.7; }.category-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:10px; }.category-card { min-height:155px; border:1px solid var(--line); border-radius:8px; background:#fff; padding:14px 12px; text-align:center; }.category-icon { display:grid; width:42px; height:42px; place-items:center; border-radius:50%; background:#faf5df; margin:0 auto 10px; font-size:20px; }.category-card h3 { min-height:38px; margin:0 0 7px; color:var(--navy); font:600 13px/1.35 var(--serif); }.category-card p { margin:0; color:var(--muted); font-size:9px; line-height:1.5; }
-    .intro-row { display:grid; gap:18px; margin-bottom:25px; }
-    .filters { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:9px; }.filters select { min-width:0; width:100%; font-size:12px; }
-    .tour-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; }.tour { overflow:hidden; }
-    .tour-image { position:relative; height:165px; background-size:cover; background-position:center; }.rating { position:absolute; top:12px; right:12px; border-radius:20px; background:#fff; padding:5px 8px; color:#8d6f16; font-size:10px; font-weight:700; }
-    .tour-body { padding:16px; }.tour-meta { color:#8a94a3; font-size:10px; }.tour-meta span { margin:0 4px; color:var(--gold); }.tour h3 { margin:9px 0; color:var(--navy); font:600 16px var(--serif); }.tour p { min-height:53px; color:#758091; font-size:11px; line-height:1.6; }
-    .tour-bottom { display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--line); padding-top:12px; }.tour-bottom strong { color:var(--navy); font-size:14px; }.tour-bottom small { color:#8993a2; font-size:9px; font-weight:400; }.text-btn { border:0; background:none; color:#a98719; font-size:11px; font-weight:700; }
-    .tour-highlights,.modal-highlights { display:flex; flex-wrap:wrap; gap:5px; margin:10px 0 12px; }.tour-highlights span,.modal-highlights span { border-radius:20px; background:#f5f6f8; color:#657185; padding:5px 7px; font-size:8px; }.modal-highlights span { font-size:9px; }
-    .safety-section { background:var(--navy); color:#fff; padding:58px 0; }.safety-section .section-title { color:#fff; }.safety-section .safety-heading p { color:#bcc7d4; }.safety-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }.safety-grid article { border:1px solid #ffffff1c; border-radius:8px; background:#ffffff08; padding:20px; }.safety-grid article > span { color:var(--gold-light); font-size:11px; font-weight:700; }.safety-grid h3 { margin:12px 0 8px; font:600 15px var(--serif); }.safety-grid p { margin:0; color:#bec9d6; font-size:11px; line-height:1.7; }.safety-note { border-left:3px solid var(--gold); margin-top:18px; background:#ffffff08; padding:13px 16px; color:#d7dee7; font-size:11px; line-height:1.6; }.safety-note strong { color:#fff; }
-    .empty { grid-column:1/-1; padding:35px; text-align:center; color:var(--muted); }.overlay { position:fixed; z-index:30; inset:0; display:grid; place-items:center; background:#071323a8; padding:20px; }
-    .tour-modal { position:relative; display:grid; grid-template-columns:.75fr 1.25fr; width:min(820px,100%); max-height:90vh; overflow:auto; }.modal-image { min-height:100%; background-position:center; background-size:cover; }.modal-content { padding:28px; }.modal-content h2 { margin:8px 0; color:var(--navy); font:600 26px var(--serif); }.modal-content > p { color:var(--muted); font-size:12px; line-height:1.7; }.modal-content h3 { color:var(--navy); font:600 15px var(--serif); }
-    details { border-top:1px solid var(--line); padding:11px 0; font-size:11px; }summary { cursor:pointer; color:#a98719; font-weight:700; }summary span { padding-left:12px; color:var(--slate); font-weight:500; }details p { color:var(--muted); line-height:1.5; }
-    .booking-fields { display:grid; grid-template-columns:1.5fr .7fr; gap:12px; margin-top:14px; }.field { font-size:11px; }.field input,.field select { font-size:11px; }.modal-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:17px; }.modal-footer strong { color:var(--navy); font-size:18px; }.modal-footer small { color:var(--muted); font-size:10px; font-weight:400; }.close { position:absolute; z-index:2; top:9px; right:10px; width:34px; height:34px; border:0; border-radius:50%; background:#fff; font-size:23px; }
-    @media(max-width:950px){.tour-grid{grid-template-columns:repeat(2,1fr)}}
-    @media(max-width:950px){.category-grid{grid-template-columns:repeat(4,1fr)}.safety-grid{grid-template-columns:repeat(2,1fr)}}
-    @media(max-width:800px){.filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
-    @media(max-width:700px){.division-gallery figure{height:165px}.tier-grid{grid-template-columns:1fr}}
-    @media(max-width:600px){.tour-grid{grid-template-columns:1fr}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.tour-modal{grid-template-columns:1fr}.modal-image{min-height:145px}.modal-content{padding:20px}.booking-fields{grid-template-columns:1fr 1fr}.modal-footer{align-items:start;flex-direction:column}.category-grid{grid-template-columns:repeat(2,1fr)}.section-heading,.safety-heading{align-items:start;flex-direction:column}.category-card{min-height:145px}.safety-grid{grid-template-columns:1fr}}
-    @media(max-width:520px){.division-overview{padding-top:28px}.division-gallery{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:32px}.division-gallery figure{height:135px}.division-gallery figure:first-child{grid-column:1/-1;height:180px}.definition-card{padding:18px}.tier-card dl div{grid-template-columns:95px 1fr}}
+    .adventure-hero{background:linear-gradient(90deg,#0b1d36ed 0%,#0b1d36b8 58%,#0b1d3620 100%),url('/assets/adventure-hero.png') center/cover no-repeat}
+    .adventure-hero p{max-width:720px}
+    .division-overview{padding:36px 0 0;background:#fcf9f4}
+    .definition-card{border-left:4px solid var(--gold);padding:20px 24px}
+    .definition-card h2{margin:6px 0;color:var(--navy);font:600 24px/1.35 var(--serif)}
+    .definition-card p{max-width:800px;margin:0;color:var(--muted)}
+    .division-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:20px 0 38px}
+    .division-gallery figure{position:relative;height:190px;overflow:hidden;margin:0;border-radius:8px;background:#e8edf0}
+    .division-gallery img{width:100%;height:100%;object-fit:cover}
+    .division-gallery figcaption{position:absolute;right:0;bottom:0;left:0;background:linear-gradient(transparent,#071323c9);padding:28px 14px 11px;color:#fff;font-size:14px;font-weight:700}
+    .category-section{background:radial-gradient(ellipse at top right,#f3ead4 0%,#f7f8fa 46%);padding:48px 0}
+    .category-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+    .category-card{min-height:160px;border:1px solid var(--line);border-radius:8px;background:#ffffffd9;padding:14px 11px;text-align:center}
+    .category-icon{display:grid;width:42px;height:42px;place-items:center;border-radius:50%;background:#faf5df;margin:0 auto 10px;font-size:21px}
+    .category-card h3{min-height:42px;margin:0 0 7px;color:var(--navy);font:600 14px/1.35 var(--serif)}
+    .category-card p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+    .destinations{background:#fcf9f4}
+    .section-heading{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:22px}
+    .section-heading p{max-width:440px;margin:0;color:var(--muted)}
+    .filters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:22px}
+    .filters select{min-width:0}
+    .filters select:focus-visible,.explore-btn:focus-visible,.close:focus-visible{outline:3px solid #c6972770;outline-offset:3px}
+    .tour-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+    .tour{overflow:hidden}
+    .tour-image-wrap{position:relative}
+    .tour-image{display:block;width:100%;height:205px;object-fit:cover}
+    .wishlist-button,.share-button{position:absolute;top:10px;display:grid;width:38px;height:38px;place-items:center;border:1px solid #ffffffb8;border-radius:50%;background:#ffffffed;color:var(--navy);box-shadow:0 5px 16px #0a192f20;font-size:19px;cursor:pointer}
+    .wishlist-button{right:54px}.wishlist-button.saved{color:#a54835}.share-button{right:10px}
+    .tour-body{padding:18px}
+    .tour-meta{color:#697586;font-size:13px}
+    .tour-meta span{margin:0 4px;color:var(--gold)}
+    .tour h3{margin:9px 0;color:var(--navy);font:600 19px/1.35 var(--serif)}
+    .tour-body>p{min-height:78px;margin:0;color:var(--muted);font-size:14px;line-height:1.65}
+    .tour-tags{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+    .tour-tags span{border-radius:20px;background:#f3efe4;padding:5px 9px;color:#705b24;font-size:12px}
+    .tour-facts{display:flex;gap:12px;margin:-2px 0 12px;color:var(--muted);font-size:12px}.tour-facts span{display:grid}.tour-facts b{color:var(--navy)}
+    .tour-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:13px}
+    .tour-bottom strong{flex:none;color:var(--navy);font-size:17px}
+    .tour-bottom small{color:var(--muted);font-size:12px;font-weight:400}
+    .explore-btn{min-height:42px;padding:0 12px;font-size:12px}
+    .empty{grid-column:1/-1;padding:30px;text-align:center;color:var(--muted)}
+    .reviews-section{background:#fff;padding:54px 0}
+    .review-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+    .review-card{padding:20px}
+    .review-top{display:flex;align-items:center;justify-content:space-between}
+    .review-stars{color:var(--gold);font-size:20px;letter-spacing:2px}
+    .review-sample{border-radius:20px;background:#f5f0e2;padding:4px 9px;color:#705b24;font-size:11px;font-weight:700}
+    .review-card blockquote{min-height:82px;margin:17px 0;color:var(--navy);font:500 17px/1.6 var(--serif)}
+    .review-author{display:grid;gap:3px;border-top:1px solid var(--line);padding-top:12px}
+    .review-author strong{color:var(--navy);font-size:13px}
+    .review-author span{color:var(--muted);font-size:12px}
+    .safety-section{background:var(--navy);padding:52px 0;color:#fff}
+    .safety-section .section-title{color:#fff}
+    .safety-section .section-heading p{color:#d5dde7}
+    .safety-section .eyebrow{color:var(--gold-light)}
+    .safety-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+    .safety-grid article{border:1px solid #ffffff24;border-radius:8px;background:#ffffff08;padding:18px}
+    .safety-grid article>span{color:var(--gold-light);font-size:13px;font-weight:700}
+    .safety-grid h3{margin:10px 0 7px;font:600 17px/1.35 var(--serif)}
+    .safety-grid p{margin:0;color:#d5dde7;font-size:14px;line-height:1.65}
+    .safety-note{border-left:3px solid var(--gold);margin-top:16px;background:#ffffff0b;padding:13px 15px;color:#e3e8ef;font-size:14px}
+    .safety-note strong{color:#fff}
+    .overlay{position:fixed;z-index:30;inset:0;display:grid;place-items:center;background:#071323b8;padding:18px}
+    .detail-modal{position:relative;width:min(1100px,100%);max-height:94vh;overflow:auto;background:#fcf9f4}
+    .detail-heading{padding:24px 30px 12px}
+    .detail-heading h2{margin:5px 44px 0 0;color:var(--navy);font:600 clamp(24px,3vw,34px)/1.2 var(--serif)}
+    .close{position:absolute;z-index:3;top:17px;right:17px;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--navy);font-size:25px}
+    .gallery{padding:0 30px}
+    .gallery-main{display:block;width:100%;height:clamp(210px,32vw,360px);border-radius:9px;object-fit:cover}
+    .gallery-thumbnails{display:flex;gap:9px;margin-top:9px}
+    .gallery-thumbnails button{width:90px;height:62px;overflow:hidden;border:2px solid transparent;border-radius:6px;padding:0;background:#fff;cursor:pointer}
+    .gallery-thumbnails button.active{border-color:var(--gold)}
+    .gallery-thumbnails img{width:100%;height:100%;object-fit:cover}
+    .detail-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;align-items:start;gap:24px;padding:22px 30px 30px}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+    .stats div{display:grid;gap:5px;border:1px solid #e8e1d3;border-radius:7px;background:#fff;padding:11px}
+    .stats span{color:var(--muted);font-size:12px}
+    .stats strong{color:var(--navy);font-size:14px}
+    .info-section,.planning-section{padding:21px 0}
+    .info-section h3,.history-section h3,.planning-section h3{margin:5px 0 10px;color:var(--navy);font:600 21px/1.35 var(--serif)}
+    .info-section p,.history-section p,.planning-card p{margin:0 0 10px;color:#455365;line-height:1.65}
+    .history-section{border-radius:9px;background:var(--navy);padding:21px;color:#fff}
+    .history-section .eyebrow{color:var(--gold-light)}
+    .history-section h3{color:#fff}
+    .history-section p{margin:0;color:#e3e8ef}
+    .planning-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .planning-card{border:1px solid #e8e1d3;border-radius:8px;background:#fff;padding:14px}
+    .planning-card h4{margin:0 0 8px;color:var(--navy);font-size:15px}
+    .planning-card p,.planning-card li{font-size:14px;line-height:1.6}
+    .planning-card ul{margin:0;padding-left:18px;color:#455365}
+    .planning-card li+li{margin-top:5px}
+    .planning-card b{color:var(--navy)}
+    .safety-card{border-color:#d9c98f;background:#fffaf0}
+    .review-entry{margin-top:4px;border-top:1px solid var(--line);padding-top:20px}
+    .review-entry h3{margin:5px 0 10px;color:var(--navy);font:600 20px var(--serif)}
+    .rating-picker{display:flex;gap:4px;margin-bottom:10px}
+    .rating-picker button{border:0;background:transparent;color:#d1d5db;font-size:24px;padding:0 2px}
+    .rating-picker button.active{color:var(--gold)}
+    .review-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .photo-upload{display:block!important;min-height:44px;border:1px solid #dfe3e9;border-radius:5px;background:#fff;color:#697586!important;text-align:center;padding:12px 8px;cursor:pointer}
+    .photo-upload input{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+    .review-entry textarea{resize:vertical}
+    .review-entry .btn{margin-top:10px}
+    .review-notice{margin:8px 0 0;color:#426c49;font-size:12px}
+    .review-photo{width:100%;max-height:180px;margin:10px 0;object-fit:cover;border-radius:7px}
+    .booking-panel{position:sticky;top:0;border:1px solid #e5dcc8;border-radius:10px;background:#fff;padding:20px;box-shadow:0 12px 34px #0b1d3610}
+    .booking-panel h3{margin:5px 0;color:var(--navy);font:600 21px/1.35 var(--serif)}
+    .price-line{margin:0 0 15px;color:var(--muted)}
+    .price-line strong{color:var(--navy);font-size:23px}
+    .available-dates{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+    .available-dates>span{flex:1 0 100%;color:var(--muted);font-size:12px}
+    .available-dates button{border:1px solid var(--line);border-radius:20px;background:#fff;padding:7px 9px;color:var(--navy);font-size:11px}
+    .available-dates button.active{border-color:var(--gold);background:#faf2d7}
+    .group-discount{border-radius:6px;background:#edf6ef;padding:8px;color:#426c49;font-size:12px;font-weight:700}
+    .booking-panel form{display:grid;gap:12px}
+    .booking-panel .field{font-size:14px}
+    .booking-panel .field input{min-height:44px}
+    .total-line{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:13px;color:var(--slate)}
+    .total-line strong{color:var(--navy);font-size:20px}
+    .total-line strong small{margin-right:5px;color:var(--muted);font-size:12px;text-decoration:line-through}
+    .full-button{width:100%;min-height:47px}
+    .full-button:disabled{cursor:not-allowed;opacity:.55}
+    .receipt-id{margin:12px 0;border-radius:6px;background:#f5f0e2;padding:10px;color:#67551e;font-size:13px}
+    .receipt-id strong{display:block;margin-top:4px;color:var(--navy);font-size:16px;letter-spacing:.04em}
+    .receipt{margin:0}
+    .receipt div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:9px 0}
+    .receipt dt{color:var(--muted);font-size:13px}
+    .receipt dd{margin:0;color:var(--navy);font-size:13px;font-weight:600;text-align:right}
+    .receipt .receipt-total dd{font-size:17px}
+    .confirmation-note{color:#426c49;font-size:14px}
+    @media(max-width:1000px){.category-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.safety-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:900px){.tour-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.detail-layout{grid-template-columns:1fr}.booking-panel{position:static}.review-grid{grid-template-columns:1fr 1fr}}
+    @media(max-width:650px){.section-heading{align-items:start;flex-direction:column}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.tour-grid{grid-template-columns:1fr}.tour-image{height:220px}.tour-body>p{min-height:0}.tour-facts{flex-direction:column}.overlay{padding:8px}.detail-modal{max-height:96vh}.detail-heading{padding:20px 18px 10px}.gallery{padding:0 18px}.gallery-main{height:230px}.detail-layout{padding:18px;gap:16px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.planning-grid,.review-form-grid{grid-template-columns:1fr}.close{top:12px;right:12px}.tour-bottom{align-items:flex-start;flex-direction:column}.explore-btn{width:100%}.division-gallery{grid-template-columns:1fr 1fr}.division-gallery figure{height:145px}.division-gallery figure:first-child{grid-column:1/-1;height:190px}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.safety-grid,.review-grid{grid-template-columns:1fr}.review-card blockquote{min-height:0}}
   `]
 })
 export class AdventuresComponent {
   private readonly platform = inject(KenkeenPlatformService);
-  readonly selectedTour = signal<Tour | null>(null);
-  readonly notice = signal('');
-  readonly gallery: { src: string; alt: string; caption: string }[] = [
-    { src: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1000&q=85', alt: 'Mountain range beneath a starry night sky', caption: 'Find your trail' },
-    { src: 'https://images.unsplash.com/photo-1523712999610-f77fbcfc3843?auto=format&fit=crop&w=900&q=85', alt: 'Sunlight falling through a green forest', caption: 'Explore the wild' },
-    { src: 'https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=900&q=85', alt: 'Wild deer in a forest clearing', caption: 'Meet the outdoors' }
-  ];
-  readonly hospitalityTiers: { name: string; level: string; stay: string; guidance: string; support: string }[] = [
-    { name: 'Budget', level: 'Low comfort', stay: 'Shared campsite or simple homestay', guidance: 'Small group, essential checked gear', support: 'Basic meals and trail support' },
-    { name: 'Standard', level: 'Mid comfort', stay: 'Comfortable lodge or private tent', guidance: 'Smaller group, quality gear included', support: 'Planned meals and guide assistance' },
-    { name: 'Luxury', level: 'High comfort', stay: 'Boutique stay with private rooms', guidance: 'Private expert guide and premium kit', support: 'Curated dining and dedicated support' }
-  ];
-  difficulty = 'All';
-  category = 'All';
+  readonly selectedPlace = signal<AdventurePlace | null>(null);
+  readonly activeImage = signal(0);
+  readonly confirmation = signal<AdventureBooking | null>(null);
+  readonly minDate = this.today();
+  readonly wishlistedPlaces = signal<string[]>(this.readStringArray('kenkeen_adventure_wishlist'));
+  readonly guestReviews = signal<AdventureReview[]>(this.readReviews());
+  readonly reviewPhoto = signal('');
+  readonly reviewNotice = signal('');
+
   location = 'All';
+  category = 'All';
+  difficulty = 'All';
   duration = 'Any';
   budget = 'Any';
-  batch = 'Dec 14 – Dec 16, 2026';
-  travellers = 1;
-  readonly categories = [
-    { name: 'Mountain Adventures', icon: '⛰', activities: 'Trekking, hiking, climbing, camping' },
-    { name: 'Air Adventures', icon: '◉', activities: 'Skydiving, paragliding, parasailing' },
-    { name: 'Water Adventures', icon: '≈', activities: 'Rafting, diving, kayaking, surfing' },
-    { name: 'Road Adventures', icon: '↗', activities: 'Jeep safaris, biking, ATV rides' },
-    { name: 'Wildlife Adventures', icon: '♧', activities: 'Safari, photography, bird watching' },
-    { name: 'Exploration Adventures', icon: '⌖', activities: 'Caves, forests, waterfalls, deserts' },
-    { name: 'Extreme Adventures', icon: '↯', activities: 'Bungee jumping, rappelling, free fall' }
-  ];
-  readonly tours: Tour[] = [
-    { name: 'Kudremukh Green Trail', region: 'Karnataka', difficulty: 'Moderate', category: 'Mountain Adventures', days: 2, price: 4299, rating: '4.9', image: 'https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=900&q=85', description: 'Walk through misty shola forests to one of the Western Ghats’ most rewarding summits.', highlights: ['Expert trek leader', 'Forest permits', 'Packed lunch'], itinerary: ['Arrive at Mullodi · forest walk', 'Summit trek · return to Bengaluru'] },
-    { name: 'Skandagiri Sunrise Trek', region: 'Karnataka', difficulty: 'Moderate', category: 'Mountain Adventures', days: 1, price: 2499, rating: '4.8', image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=85', description: 'Climb into the dawn sky for cool mountain air, views from the peak and a memorable sunrise.', highlights: ['Certified trek guide', 'Headlamp', 'Breakfast'], itinerary: ['Meet at base · night trek briefing', 'Summit sunrise · return trail'] },
-    { name: 'River Rush in Dandeli', region: 'Karnataka', difficulty: 'Easy', category: 'Water Adventures', days: 2, price: 5499, rating: '4.8', image: 'https://images.unsplash.com/photo-1530866495561-507c9faab2ed?auto=format&fit=crop&w=900&q=85', description: 'White-water thrills, riverside evenings and forest trails in the heart of Dandeli.', highlights: ['Safety briefing', 'Rafting gear', 'Riverside camp'], itinerary: ['Check-in · riverside camp', 'Rafting · nature trail'] },
-    { name: 'Malvan Island Dive', region: 'Maharashtra', difficulty: 'Moderate', category: 'Water Adventures', days: 2, price: 7999, rating: '4.9', image: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=900&q=85', description: 'Discover clear coastal waters, colourful marine life and guided open-water diving sessions.', highlights: ['PADI-led dives', 'Dive equipment', 'Island stay'], itinerary: ['Dive briefing · pool practice', 'Boat dives · beach evening'] },
-    { name: 'Nagarhole Wild Escape', region: 'Karnataka', difficulty: 'Easy', category: 'Wildlife Adventures', days: 2, price: 6899, rating: '4.9', image: 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=900&q=85', description: 'A slow, considered safari experience among the teak forests and wildlife of Nagarhole.', highlights: ['Naturalist guide', 'Park entry', 'Village lunch'], itinerary: ['Arrive · evening forest drive', 'Morning safari · village lunch'] },
-    { name: 'Kabini Birding Weekend', region: 'Karnataka', difficulty: 'Easy', category: 'Wildlife Adventures', days: 2, price: 6199, rating: '4.8', image: 'https://images.unsplash.com/photo-1444464666168-49d633b86797?auto=format&fit=crop&w=900&q=85', description: 'Explore lakeside habitats with an expert naturalist and look for rare birds and woodland wildlife.', highlights: ['Naturalist-led walk', 'Birding kit', 'Forest lodge'], itinerary: ['Lodge check-in · bird walk', 'Dawn safari · lakeside brunch'] },
-    { name: 'Chikmagalur Star Camp', region: 'Karnataka', difficulty: 'Challenging', category: 'Exploration Adventures', days: 3, price: 8999, rating: '4.7', image: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=900&q=85', description: 'Sleep beneath a canopy of stars and wake up to the rolling coffee estates of the Ghats.', highlights: ['Sunrise trek', 'Camp gear', 'Coffee estate walk'], itinerary: ['Estate walk · camp set-up', 'Mullayanagiri sunrise trek', 'Breakfast · return journey'] },
-    { name: 'Sahyadri Cave Quest', region: 'Maharashtra', difficulty: 'Moderate', category: 'Exploration Adventures', days: 2, price: 5799, rating: '4.7', image: 'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=900&q=85', description: 'Explore ancient rock formations, cave passages and remote viewpoints with an experienced local team.', highlights: ['Cave guide', 'Safety helmet', 'Village meal'], itinerary: ['Trail walk · cave briefing', 'Cave exploration · return hike'] },
-    { name: 'Mysore Tandem Flight', region: 'Karnataka', difficulty: 'Moderate', category: 'Air Adventures', days: 1, price: 9999, rating: '4.9', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT6L-u31Qy6ABkTJ-zoSKx7r7K9pMlKR2Mo7nzDqtPXcaO3-X12fJH7X7s&s=10', description: 'Experience a licensed tandem flight with a pre-flight safety briefing and a complete equipment check.', highlights: ['Licensed pilot', 'Safety harness', 'Flight certificate'], itinerary: ['Arrival · safety briefing', 'Tandem flight · debrief'] },
-    { name: 'Bir Mountain Glide', region: 'Himachal Pradesh', difficulty: 'Moderate', category: 'Air Adventures', days: 2, price: 6499, rating: '4.8', image: 'https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=900&q=85', description: 'Soar over Himalayan foothills with a certified tandem paragliding pilot and an easy mountain stay.', highlights: ['Certified pilot', 'Pre-flight training', 'Weather check'], itinerary: ['Ground briefing · hill transfer', 'Paragliding session · café evening'] },
-    { name: 'Rajasthan Jeep Safari', region: 'Rajasthan', difficulty: 'Moderate', category: 'Road Adventures', days: 2, price: 7499, rating: '4.7', image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85', description: 'Travel through dramatic desert tracks, village roads and dunes in a professionally driven off-road jeep.', highlights: ['Experienced driver', 'Desert camp', 'Route briefing'], itinerary: ['Jaisalmer briefing · village trail', 'Dune crossing · sunset camp'] },
-    { name: 'Western Ghats Bike Ride', region: 'Karnataka', difficulty: 'Challenging', category: 'Road Adventures', days: 3, price: 8699, rating: '4.8', image: 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=900&q=85', description: 'Ride winding ghat roads and plantation stretches with a support team and carefully paced rest stops.', highlights: ['Ride marshal', 'Road safety gear', 'Support vehicle'], itinerary: ['Bike check · practice ride', 'Coffee route ride', 'Hill descent · return'] },
-    { name: 'Rishikesh Bungee Jump', region: 'Uttarakhand', difficulty: 'Challenging', category: 'Extreme Adventures', days: 1, price: 7499, rating: '4.9', image: 'https://d204ke7nckkrzf.cloudfront.net/a0fe0492-64b9-4917-a608-6610e25f2caf', description: 'Take a controlled jump at an approved adventure site with a complete harness check and expert crew.', highlights: ['Approved platform', 'Dual safety checks', 'Jump certificate'], itinerary: ['Registration · safety briefing', 'Harness fitting · jump and recovery'] },
-    { name: 'Rock Rappelling Ridge', region: 'Maharashtra', difficulty: 'Challenging', category: 'Extreme Adventures', days: 1, price: 4499, rating: '4.8', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTddiS4pyMoJN4W5sytRVRiLCYHpRxV8vsBKNne0-FiRw&s=10', description: 'Descend a secured cliff face under the supervision of trained instructors using professionally checked gear.', highlights: ['Instructor-led descent', 'Certified harness', 'Anchor checks'], itinerary: ['Equipment fitting · technique practice', 'Guided cliff rappel · debrief'] }
-  ];
-  readonly regions = [...new Set(this.tours.map((tour) => tour.region))].sort();
+  fitness = 'Any';
+  travelDate = '';
+  travelers = 1;
+  fullName = '';
+  phone = '';
+  pickupCity = '';
+  reviewRating = 5;
+  reviewName = '';
+  reviewComment = '';
 
-  filteredTours(): Tour[] {
-    return this.tours.filter((tour) =>
-      (this.location === 'All' || tour.region === this.location) &&
-      (this.category === 'All' || tour.category === this.category) &&
-      (this.difficulty === 'All' || tour.difficulty === this.difficulty) &&
-      (this.duration === 'Any' || (this.duration === 'short' ? tour.days <= 2 : tour.days >= 3)) &&
-      (this.budget === 'Any' || (this.budget === 'under' ? tour.price < 5000 : tour.price >= 5000))
+  readonly inspirationGallery = [
+    { src: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1100&q=85', alt: 'Mountain peak under a starry night sky', caption: 'Find your trail' },
+    { src: 'https://images.unsplash.com/photo-1523712999610-f77fbcfc3843?auto=format&fit=crop&w=1100&q=85', alt: 'Sunlight filtering through a green forest', caption: 'Explore the wild' },
+    { src: 'https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=1100&q=85', alt: 'Wildlife in a forest clearing', caption: 'Meet the outdoors' }
+  ];
+  readonly sampleReviews = [
+    { adventure: 'Jaipur Sunrise Hot Air Balloon Safari', rating: 5, name: 'Adventure guest', comment: 'A beautiful sunrise and a wonderfully memorable morning.', createdAt: '', photo: undefined },
+    { adventure: 'Havelock Reef Scuba & Sea Walk', rating: 5, name: 'Adventure guest', comment: 'Clear water, colorful reefs and a lovely first dive.', createdAt: '', photo: undefined },
+    { adventure: 'Hampta Pass Trek', rating: 5, name: 'Adventure guest', comment: 'Incredible mountain views and a trail worth every step.', createdAt: '', photo: undefined }
+  ];
+  readonly adventureWays = [
+    { name: 'Mountain Adventures', icon: '⛰', activities: 'Trekking, hiking, climbing and camping' },
+    { name: 'Air Adventures', icon: '◉', activities: 'Paragliding and other guided air activities' },
+    { name: 'Water Adventures', icon: '≈', activities: 'Rafting, diving, kayaking and surfing' },
+    { name: 'Road Adventures', icon: '↗', activities: 'Scenic drives, cycling and off-road routes' },
+    { name: 'Wildlife Adventures', icon: '♧', activities: 'Safaris, birdwatching and nature walks' },
+    { name: 'Exploration Adventures', icon: '⌖', activities: 'Caves, forests, waterfalls and deserts' },
+    { name: 'Extreme Adventures', icon: '↯', activities: 'Supervised jumps, rappelling and challenges' }
+  ];
+  readonly safetyPoints = [
+    { number: '01', title: 'Qualified leaders', description: 'Choose experienced local guides with appropriate training for the activity and route.' },
+    { number: '02', title: 'Checked equipment', description: 'Use correctly fitted, activity-specific gear and ask your guide about safety checks.' },
+    { number: '03', title: 'Clear readiness checks', description: 'Review fitness, health, skill level and weather before confirming your plans.' },
+    { number: '04', title: 'Prepared for emergencies', description: 'Know the route plan, local emergency contacts and how to reach support.' }
+  ];
+
+  readonly places: AdventurePlace[] = [
+     {
+      name: 'Jaipur Sunrise Hot Air Balloon Safari', region: 'Rajasthan', category: 'Air Adventures', difficulty: 'Easy',
+      altitude: 'Up to 1,200 m above ground', duration: '1 day', bestSeason: 'September–April', price: 11999,
+      brief: 'Drift gently with the morning breeze above the Aravalli hills, hidden lakes, historic forts and royal palaces around Amber and Jaipur as the first golden rays illuminate the Pink City.\n\nEach flight lasts roughly 45 to 60 minutes under the guidance of commercially licensed balloon pilots, offering quiet 360-degree aerial views and memorable photography.',
+      history: 'Founded in 1727 by Maharaja Sawai Jai Singh II, Jaipur is India’s first planned walled city, ringed by defensive hilltop bastions like Amber, Nahargarh and Jaigarh. Floating over these centuries-old ramparts reveals the strategic layout of Rajput architecture from above.',
+      travelPlanning: {
+        baseCamp: 'Amber Fort / Delhi-Jaipur highway launch grounds, confirmed the evening prior based on wind direction.',
+        howToReach: { airport: 'Jaipur International Airport (JAI), about 25 km from the Amber launch zone.', railwayStation: 'Jaipur Junction, well connected to Delhi, Mumbai and major Indian cities.', roadRoute: 'Smooth 4-to-5-hour drive from Delhi via NH-48 or the Delhi–Mumbai Expressway.' },
+        permitsAndFitness: 'Flights operate strictly under DGCA safety norms and depend on calm dawn wind conditions. Passengers must be at least 5 years old, able to stand for an hour and bend knees slightly during landing.',
+        packingEssentials: ['Comfortable layered morning wear (dawn air is cool)', 'Closed-toe flat shoes (no heels)', 'Sunglasses and sun hat', 'Camera or smartphone with wrist strap']
+      },
+      gallery: [
+        { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQt6CWLJ4WCOXQTfBp6nuCIaHOr2GZ7bKJhOSKDOD668A&s=10', alt: 'Hot air balloons floating at golden sunrise' },
+        { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQrhpTs1xan2co55583iBX2SUcglOZaEEcnQ106I2ilaw&s=10', alt: 'Historic sandstone fort and palace walls in Rajasthan' },
+        { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSgxO7wzo-mZkPxchCcXpjm7mjuADZLMWYopNFsnx9a-Q&s=10', alt: 'Aravalli hills and heritage monuments at dawn' }
+      ]
+    },
+
+    // 3. WATER ADVENTURES
+    {
+      name: 'Havelock Reef Scuba & Sea Walk', region: 'Andaman & Nicobar Islands', category: 'Water Adventures', difficulty: 'Easy',
+      altitude: 'Sea level (Up to 12 m depth)', duration: '2 days', bestSeason: 'November–April', price: 5499,
+      brief: 'Descend into the warm, crystal-clear waters of the Andaman Sea to explore vibrant coral gardens, schools of reef fish, sea turtles and anemones around Havelock (Swaraj Dweep).\n\nBeginner-friendly shore and boat dives include thorough pool or shallow-water orientation with a certified dive instructor, ensuring calm, unhurried underwater exploration.',
+      history: 'Surrounded by the rich marine ecosystem of Ritchie’s Archipelago, Havelock Island transitioned from quiet agricultural and forestry settlements into one of India’s leading centers for responsible reef conservation and PADI/SSI underwater training.',
+      travelPlanning: {
+        baseCamp: 'Govind Nagar / Beach No. 2, Havelock Island (Swaraj Dweep).',
+        howToReach: { airport: 'Veer Savarkar International Airport, Port Blair.', railwayStation: 'No rail network; connect via Port Blair airport.', roadRoute: 'Take a 90-minute high-speed government or private catamaran ferry from Port Blair jetty to Havelock.' },
+        permitsAndFitness: 'Indian citizens require valid photo ID; foreign nationals should verify current Restricted Area rules. Participants must wait at least 18–24 hours after scuba diving before flying and be free of severe ear, sinus or respiratory conditions.',
+        packingEssentials: ['Swimwear and quick-dry beachwear', 'Reef-safe sunscreen and polarized sunglasses', 'Microfiber towel and dry bag', 'Motion-sickness tablets for ferry crossings']
+      },
+      gallery: [
+        { src: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1600&q=90', alt: 'Scuba diver swimming over colorful coral reef' },
+        { src: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=90', alt: 'Turquoise tropical waters along white sand shore' },
+        { src: 'https://images.unsplash.com/photo-1582967788606-a171c1080cb0?auto=format&fit=crop&w=1200&q=90', alt: 'Underwater marine life in clear tropical sea' }
+      ]
+    },
+    {
+      name: 'Mulki Surf & Backwater Kayaking', region: 'Karnataka', category: 'Water Adventures', difficulty: 'Easy',
+      altitude: 'Sea level', duration: '2 days', bestSeason: 'October–May', price: 4799,
+      brief: 'Learn to catch your first waves along the uncrowded sandy breaks where the Shambhavi River meets the Arabian Sea near Mangaluru, paired with peaceful mangrove kayaking at sunset.\n\nCertified surf coaches cover board balance, paddling technique and ocean safety on gentle beginner waves before transitioning into open-water surf sessions.',
+      history: 'Mulki put India on the international surfing map in the early 2000s when the country’s first dedicated surf ashram opened along the Shambhavi river mouth, fostering a thriving coastal surf community and national surfing championships.',
+      travelPlanning: {
+        baseCamp: 'Mulki / Sasihithlu Beach, 30 km north of Mangaluru.',
+        howToReach: { airport: 'Mangaluru International Airport (IXE), about 25 km south of Mulki.', railwayStation: 'Mulki Railway Station on the Konkan Railway line, or Mangaluru Central.', roadRoute: 'Located right off NH-66 along the scenic coastal highway between Mangaluru and Udupi.' },
+        permitsAndFitness: 'Basic comfort in water is helpful, though beginner lessons take place in waist-to-chest-deep sandy breaks with leash-attached soft-top boards. Morning sessions offer the cleanest glassy waves.',
+        packingEssentials: ['Rash guard or UV-protective surf shirt and boardshorts', 'Water-resistant zinc sunscreen', 'Flip-flops, microfiber towel and change of clothes', 'Reusable water bottle']
+      },
+      gallery: [
+        { src: 'https://images.unsplash.com/photo-1502680390469-be75c86b636f?auto=format&fit=crop&w=1600&q=90', alt: 'Surfer riding a clean wave along sandy coast' },
+        { src: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1200&q=90', alt: 'Palm-lined coastal estuary and calm shoreline' },
+        { src: 'https://images.unsplash.com/photo-1472745942893-4b9f730c7668?auto=format&fit=crop&w=1200&q=90', alt: 'Kayaking through quiet mangrove backwaters' }
+      ]
+    },
+
+    // 4. ROAD ADVENTURES
+    {
+      name: 'Spiti Valley High-Altitude Bike Expedition', region: 'Himachal Pradesh', category: 'Road Adventures', difficulty: 'Challenging',
+      altitude: '4,590 m (Kunzum Pass)', duration: '7 days', bestSeason: 'June–September', price: 21999,
+      brief: 'Ride along winding cliff-cut highways, glacial riverbeds and ancient mountain villages on an epic motorcycle circuit linking Shimla, Kinnaur, Kaza, Key Monastery and Chandratal.\n\nFrom rocky river crossings to the world’s highest motorable villages at Komic and Hikkim, every kilometer tests riding focus while delivering vast trans-Himalayan vistas.',
+      history: 'Spiti—meaning "The Middle Land" between Tibet and India—has preserved thousand-year-old Vajrayana Buddhist monasteries such as Tabo and Key. Historic Indo-Tibetan trade trails once carried salt, wool and spices across these arid passes.',
+      travelPlanning: {
+        baseCamp: 'Shimla or Manali, depending on circuit direction (Shimla entry aids gradual acclimatization).',
+        howToReach: { airport: 'Chandigarh International Airport or Jubbarhatti Airport (Shimla).', railwayStation: 'Kalka or Chandigarh railway stations with road transfers to Shimla.', roadRoute: 'Follow NH-5 via Narkanda, Reckong Peo and Nako into Kaza, exiting over Kunzum La toward Manali.' },
+        permitsAndFitness: 'Valid two-wheeler driving license, vehicle registration and Green Tax permits (for Rohtang/Manali exit) are mandatory. Riders should have prior hill-riding experience and allow buffer days for weather or water crossings.',
+        packingEssentials: ['CE-certified riding jacket, knee guards and full-face helmet', 'Waterproof riding gloves and thermal innerwear', 'Bungee cords, spare fuel funnel and basic puncture kit', 'Balaclava, hydrating lip care and altitude medication']
+      },
+      gallery: [
+        { src: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=1600&q=90', alt: 'Motorcycle touring on a high mountain road' },
+        { src: 'https://images.unsplash.com/photo-1581793745862-99fde7fa73d2?auto=format&fit=crop&w=1200&q=90', alt: 'Barren Himalayan peaks and winding valley road' },
+        { src: 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=1200&q=90', alt: 'Remote mountain monastery overlooking river valley' }
+      ]
+    },
+    {
+      name: 'Manali to Leh Trans-Himalayan Overland Drive', region: 'Himachal Pradesh & Ladakh', category: 'Road Adventures', difficulty: 'Challenging',
+      altitude: '5,328 m (Tanglang La)', duration: '6 days', bestSeason: 'June–September', price: 18999,
+      brief: 'Cross five dramatic high-altitude mountain passes—Atal Tunnel, Baralacha La, Nakee La, Lachulung La and Tanglang La—along one of the world’s highest and most scenic overland highways.\n\nTransition from alpine pine valleys through the moonscapes of Sarchu and the vast More Plains before descending into the Indus Valley at Leh.',
+      history: 'Constructed by the Border Roads Organisation to connect Himachal Pradesh with Ladakh, the Manali–Leh highway parallels ancient Central Asian caravan routes that once linked Kullu and Leh with Yarkand and Tibet.',
+      travelPlanning: {
+        baseCamp: 'Manali (start) and Leh (finish), with overnight acclimatization halts at Jispa and Sarchu.',
+        howToReach: { airport: 'Bhuntar Airport near Kullu for start; Kushok Bakula Rimpochee Airport (Leh) for return.', railwayStation: 'Chandigarh Railway Station is the primary railhead connecting to Manali.', roadRoute: '428 km mountain highway via Keylong, Jispa, Baralacha La, Sarchu and Upshi.' },
+        permitsAndFitness: 'Inner Line Permits are required if extending onward to Nubra Valley or Pangong Tso; carry valid government photo ID. Gradual overnight staging at Jispa before Sarchu helps reduce acute mountain sickness.',
+        packingEssentials: ['Warm fleece, down jacket and windproof outer shell', 'Polarized sunglasses and high-SPF sunscreen', 'Prescribed altitude sickness medication and ORS sachets', 'Power bank and offline GPS maps']
+      },
+      gallery: [
+        { src: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1600&q=90', alt: 'Winding mountain pass surrounded by snow peaks' },
+        { src: 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1200&q=90', alt: 'Overland SUV driving across vast high-altitude plateau' },
+        { src: 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1200&q=90', alt: 'Clear mountain river alongside Himalayan highway' }
+      ]
+    },
+
+    // 5. WILDLIFE ADVENTURES
+    {
+      name: 'Kaziranga Floodplain Jeep & Birding Safari', region: 'Assam', category: 'Wildlife Adventures', difficulty: 'Easy',
+      altitude: '60 m', duration: '3 days', bestSeason: 'November–April', price: 8999,
+      brief: 'Traverse tall elephant-grass meadows, wetlands and semi-evergreen forests in open 4x4 gypsies to spot the iconic Indian one-horned rhinoceros, wild water buffalo, swamp deer and migratory birds.\n\nEarly-morning mist rising off the Brahmaputra floodplains creates dramatic wildlife tracking conditions across the Central (Kohora) and Western (Bagori) ranges.',
+      history: 'Originally proposed as a reserve forest in 1905 to protect the dwindling population of one-horned rhinoceroses, Kaziranga grew into a National Park and UNESCO World Heritage Site, celebrated globally as one of Asia’s greatest wildlife conservation recoveries.',
+      travelPlanning: {
+        baseCamp: 'Kohora (Central Range), along National Highway 715.',
+        howToReach: { airport: 'Jorhat Airport (approx. 95 km) or Lokpriya Gopinath Bordoloi Airport, Guwahati (approx. 215 km).', railwayStation: 'Furkating Junction or Guwahati Railway Station.', roadRoute: 'Direct highway access via NH-715 from Guwahati, Tezpur and Jorhat.' },
+        permitsAndFitness: 'Forest Department safari permits and zone slots must be booked in advance; the park remains closed during monsoon floods (May to October). Suitable for all ages with light walking required.',
+        packingEssentials: ['Neutral earth-toned clothing (olive, beige, brown)', 'Warm fleece or windcheater for chilly dawn jeep rides', 'Binoculars and telephoto camera gear', 'Sun hat, insect repellent and reusable water bottle']
+      },
+      gallery: [
+        { src: 'https://images.unsplash.com/photo-1549366021-9f761d450615?auto=format&fit=crop&w=1600&q=90', alt: 'One-horned rhinoceros in tall grassland habitat' },
+        { src: 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1200&q=90', alt: '4x4 safari vehicle moving through forest reserve' },
+        { src: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1200&q=90', alt: 'Morning mist over lush green wetlands' }
+      ]
+    },
+    {
+      name: 'Kabini Backwater & Nagarhole Tiger Safari', region: 'Karnataka', category: 'Wildlife Adventures', difficulty: 'Easy',
+      altitude: '750 m', duration: '3 days', bestSeason: 'October–May', price: 10999,
+      brief: 'Explore the southern edge of Nagarhole Tiger Reserve where teak forests meet the Kabini reservoir, famous for high-density sightings of Bengal tigers, leopards, black panthers and massive herds of Asiatic elephants.\n\nCombine dawn and dusk jeep safaris through dense bamboo brakes with a scenic boat safari along the Kabini riverbanks.',
+      history: 'Once the private hunting reserve of the Maharajas of Mysore and British viceroys, Nagarhole and the Kabini river basin were brought under strict wildlife protection and designated as part of the Nilgiri Biosphere Reserve.',
+      travelPlanning: {
+        baseCamp: 'Karapura / Dammanakatte Safari Gate near Kabini backwaters.',
+        howToReach: { airport: 'Mysuru Airport (approx. 75 km) or Kempegowda International Airport, Bengaluru (approx. 240 km).', railwayStation: 'Mysuru Junction is the nearest major railhead.', roadRoute: 'Drive via Mysuru and HD Kote (SH-33) straight to the Kabini forest zone.' },
+        permitsAndFitness: 'Jungle Lodges / Forest Department safari seats are strictly capped and require advance ID registration. Open to all ages with minimal physical exertion.',
+        packingEssentials: ['Muted forest colors (khaki, olive, grey)', 'Light jacket for crisp early-morning open-jeep drives', 'Binoculars, camera and extra memory cards', 'Dust scarf or buff for dry forest tracks']
+      },
+      gallery: [
+        { src: 'https://images.unsplash.com/photo-1561731216-c3a4d99437d5?auto=format&fit=crop&w=1600&q=90', alt: 'Royal Bengal tiger walking through forest foliage' },
+        { src: 'https://images.unsplash.com/photo-1557050543-4d5f4e07ef46?auto=format&fit=crop&w=1200&q=90', alt: 'Wild elephant herd near forest waterhole' },
+        { src: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=90', alt: 'Sunlit teak and bamboo forest trail' }
+      ]
+    },
+
+    // 6. EXPLORATION ADVENTURES
+    {
+      name: 'Meghalaya Living Root & Cave Exploration', region: 'Meghalaya', category: 'Exploration Adventures', difficulty: 'Moderate',
+      altitude: '730 m–1,400 m', duration: '4 days', bestSeason: 'October–April', price: 10499,
+      brief: 'Descend thousands of stone steps through subtropical rainforests to cross centuries-old bio-engineered living root bridges in Nongriat, then venture underground with headlamps into ancient limestone cavern systems near Cherrapunji.\n\nThis expedition blends geological discovery, turquoise canyon pools and remote Khasi forest trails.',
+      history: 'For generations, the indigenous War-Khasi communities trained the aerial roots of Ficus elastica rubber trees across bamboo scaffolding to build living bridges capable of withstanding Meghalaya’s intense monsoon torrents—structures that grow stronger with each passing decade.',
+      travelPlanning: {
+        baseCamp: 'Tyrna village (for Nongriat trek) and Sohra / Cherrapunji (for limestone caving).',
+        howToReach: { airport: 'Shillong Airport (Umroi) or Guwahati Airport (approx. 150 km from Sohra).', railwayStation: 'Guwahati Railway Station is the main rail gateway.', roadRoute: 'Scenic hill highway connects Guwahati and Shillong to Cherrapunji and Tyrna.' },
+        permitsAndFitness: 'Local village entry fees and licensed caving guides are mandatory for non-tourist limestone caves; avoid deep caving during heavy rain. Good knee strength is important for the 3,500+ stone steps to Nongriat.',
+        packingEssentials: ['High-traction non-slip shoes for wet limestone and stone steps', 'Headlamp with spare batteries and protective helmet (provided for caves)', 'Quick-dry clothing and lightweight rain jacket', 'Waterproof dry pouch for electronics']
+      },
+      gallery: [
+        { src: 'https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?auto=format&fit=crop&w=1600&q=90', alt: 'Lush green rainforest canyon and waterfall in Meghalaya' },
+        { src: 'https://images.unsplash.com/photo-1504386106331-3e4e71712b38?auto=format&fit=crop&w=1200&q=90', alt: 'Explorer shining headlamp inside a limestone cave' },
+        { src: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1200&q=90', alt: 'Dense misty forest trail in Northeast India' }
+      ]
+    },
+        // 1. MOUNTAIN ADVENTURES
+    {
+      name: 'Sandakphu Phalut Ridge Trek', region: 'West Bengal & Sikkim', category: 'Mountain Adventures', difficulty: 'Moderate',
+      altitude: '3,636 m', duration: '6 days', bestSeason: 'October–April', price: 11499,
+      brief: 'Walking the Singalila Ridge along the India–Nepal border offers one of the rarest high-mountain panoramas in the world, revealing four of the five highest peaks on Earth—Everest, Kangchenjunga, Lhotse and Makalu—on clear mornings.\n\nThe trail winds through rhododendron and bamboo forests, stone border villages and high alpine meadows. Steady ridge climbs and crisp Himalayan air make it an ideal multi-day mountain journey.',
+      history: 'Established during the British era as a frontier inspection trail along the Singalila Ridge, the route has long linked remote Nepali and Sherpa border hamlets. Traditional wooden tea houses along the ridge preserve over a century of Himalayan hospitality.',
+      travelPlanning: {
+        baseCamp: 'Manebhanjan, located near Darjeeling at the edge of Singalila National Park.',
+        howToReach: { airport: 'Bagdogra Airport (IXB), followed by a 3-hour hill drive to Manebhanjan.', railwayStation: 'New Jalpaiguri (NJP) is the primary railhead with taxis and shared jeeps onward.', roadRoute: 'Well-connected by mountain roads via Siliguri and Mirik or Darjeeling.' },
+        permitsAndFitness: 'Singalila National Park entry permit and valid government ID are mandatory for all trekkers. Moderate cardio fitness and comfort with cold winds are recommended.',
+        packingEssentials: ['Windproof insulated jacket and thermal layers', 'Sturdy ankle-support trekking shoes', 'Sunglasses, lip balm and high-SPF sunscreen', 'Refillable water flask and personal first-aid kit']
+      },
+          gallery: [
+      { src: 'https://unsplash.com/photos/frc5G1fJB8U/download?force=true&w=1600', alt: 'Kangchenjunga snow peaks viewed from Singalila Ridge' },
+      { src: 'https://unsplash.com/photos/OWZdXMuN_Vo/download?force=true&w=1200', alt: 'Sunrise over rocky summit ridge at Sandakphu' },
+      { src: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&q=85', alt: 'High Himalayan ridge trail at dawn' }
+        ]
+
+    },
+    {
+      name: 'Kalsubai Peak Sahyadri Climb', region: 'Maharashtra', category: 'Mountain Adventures', difficulty: 'Moderate',
+      altitude: '1,646 m', duration: '1 day', bestSeason: 'June–February', price: 1599,
+      brief: 'Ascend the highest peak in Maharashtra, standing tall in the Kalsubai Harishchandragad Wildlife Sanctuary above the Bhandardara backwaters. The trail combines terraced village fields, rocky steps, iron ladders bolted into steep basalt cliffs and sweeping Sahyadri ridge views.\n\nPopular for sunrise and monsoon cloud-sea treks, the summit temple offers a panoramic vantage over neighboring forts like Alang, Madan, Kulang and Ratangad.',
+      history: 'Named after a local Koli maiden revered in regional folklore, the summit houses a small shrine visited year-round by villagers from Bari. Surrounding hill forts date back to the Yadava and Maratha eras, guarding historic trade passes between the Konkan coast and the Deccan plateau.',
+      travelPlanning: {
+        baseCamp: 'Bari village, located near Bhandardara in Ahmednagar district.',
+        howToReach: { airport: 'Chhatrapati Shivaji Maharaj International Airport, Mumbai (approx. 165 km).', railwayStation: 'Kasara or Igatpuri on the Central Railway line, followed by a local jeep to Bari.', roadRoute: 'Accessible via the Mumbai–Nashik highway (NH-160) turning toward Ghoti and Bhandardara.' },
+        permitsAndFitness: 'Forest check-post entry fee applies at Bari village; start before dawn in warmer months to avoid midday heat on exposed rock. Basic stamina and comfort climbing steep iron ladders are required.',
+        packingEssentials: ['High-grip trekking shoes for wet basalt rock', '2 litres of water and hydration salts', 'Headlamp for pre-dawn sunrise ascents', 'Windcheater or rain poncho during monsoon']
+      },
+      gallery: [
+       { src: 'https://unsplash.com/photos/LVCIaZxeLRg/download?force=true&w=1600', alt: 'Early morning view from Kalsubai Peak in the Sahyadris' },
+  { src: 'https://unsplash.com/photos/STK9l0GSTAA/download?force=true&w=1200', alt: 'Sunset over Kalsubai mountain range in Maharashtra' },
+  { src: 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=85', alt: 'Green Western Ghats hills and misty valley' }
+      ]
+    },
+
+    // 2. AIR ADVENTURES
+    {
+      name: 'Bir Billing Tandem Paragliding', region: 'Himachal Pradesh', category: 'Air Adventures', difficulty: 'Easy',
+      altitude: '2,400 m (Take-off)', duration: '1 day', bestSeason: 'March–May & October–November', price: 3499,
+      brief: 'Launch from the high mountain meadow of Billing and soar silently above pine forests, terraced tea gardens and the Kangra Valley with the snow-dusted Dhauladhar range rising behind you.\n\nIdeal for first-time flyers, tandem flights pair you with a licensed pilot who manages take-off, thermal soaring and smooth landing at the Bir landing site below.',
+      history: 'Bir became a prominent Tibetan settlement in the 1960s, home to peaceful monasteries and handicraft centers. Its predictable valley thermals and high take-off elevation later earned Bir Billing international acclaim as Asia’s premier paragliding destination and host of the Paragliding World Cup.',
+      travelPlanning: {
+        baseCamp: 'Bir village, with a 45-minute jeep transfer up to the Billing launch site.',
+        howToReach: { airport: 'Kangra Airport (Gaggal), roughly 65 km away by taxi.', railwayStation: 'Pathankot Junction is the nearest broad-gauge railhead; Ahju is a local narrow-gauge stop.', roadRoute: 'Overnight Volvo buses run directly from Delhi and Chandigarh to Bir.' },
+        permitsAndFitness: 'Fly only with certified pilots registered under Himachal Pradesh tourism guidelines; participant weight typically falls between 30 kg and 95 kg. No prior flying experience is required, though participants must be able to run a few steps at take-off.',
+        packingEssentials: ['Windbreaker jacket (air at 2,400 m is chilly)', 'Laced running or trekking shoes (mandatory)', 'Full-length trousers and sunglasses', 'Zippered pocket or secure strap for phone/camera']
+      },
+      gallery: [
+        { src: 'https://images.unsplash.com/photo-1503220317375-aaad61436b1b?auto=format&fit=crop&w=1600&q=90', alt: 'Paraglider soaring over green mountain valley' },
+        { src: 'https://images.unsplash.com/photo-1526772662000-3f88f10405ff?auto=format&fit=crop&w=1200&q=90', alt: 'Aerial view of Himalayan foothills and valley' },
+        { src: 'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=90', alt: 'Scenic mountain landscape below clear skies' }
+      ]
+    },
+   
+    {
+      name: 'Hampi Boulder Ridge & Ancient Ruins Trail', region: 'Karnataka', category: 'Exploration Adventures', difficulty: 'Easy',
+      altitude: '467 m', duration: '3 days', bestSeason: 'October–February', price: 5999,
+      brief: 'Scramble across massive, sun-baked granite boulder hills, cross the Tungabhadra River in traditional round coracles and explore hidden cave shrines, royal aqueducts and temple complexes scattered across a surreal 26-square-kilometer landscape.\n\nSunrise hikes up Matanga and Anjanadri hills reveal the dramatic interplay of geology and monumental architecture.',
+      history: 'Once the opulent 14th-century capital of the Vijayanagara Empire—and one of the largest, wealthiest cities in the medieval world—Hampi’s monolithic stone chariots, stepped tanks and pillared halls stand as a UNESCO World Heritage treasure.',
+      travelPlanning: {
+        baseCamp: 'Hampi Bazaar / Kamalapura on the south bank of the Tungabhadra River.',
+        howToReach: { airport: 'Jindal Vijayanagar Airport (Toranagallu, 40 km) or Hubballi Airport (165 km).', railwayStation: 'Hosapete Junction (HPT), just 13 km from Hampi.', roadRoute: 'Overnight buses and highways connect Hampi with Bengaluru, Hyderabad and Goa.' },
+        permitsAndFitness: 'ASI monument entry tickets are required for the Vittala Temple and Royal Enclosure complexes. Expect uneven stone steps and warm sun; start hill climbs at dawn.',
+        packingEssentials: ['Grippy trail sneakers for scrambling over granite boulders', 'Wide-brim sun hat, sunglasses and high-SPF sunscreen', '2 litres of water and electrolyte packets', 'Socks (required when walking barefoot on warm temple stone floors)']
+      },
+      gallery: [
+        { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSwFvkiQO8267ZLCmfmYcEH-ErOvSv8o3UnSu5COT8qEg&s=10', alt: 'Ancient stone temple architecture framed by granite boulders' },
+        { src: 'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=1200&q=90', alt: 'Sunrise view over boulder hills and river valley' },
+        { src: 'https://images.unsplash.com/photo-1600100397608-f010f423b971?auto=format&fit=crop&w=1600&q=90', alt: 'Intricately carved heritage pillars in India' }
+      ]
+    },
+
+    // 7. EXTREME ADVENTURES
+    {
+      name: 'Rishikesh Giant Canyon Bungee Jump', region: 'Uttarakhand', category: 'Extreme Adventures', difficulty: 'Challenging',
+      altitude: '83 m free-fall drop', duration: '1 day', bestSeason: 'September–June', price: 4199,
+      brief: 'Step onto a steel cantilever platform suspended 83 meters above a rocky Himalayan river gorge in Mohan Chatti and experience India’s highest fixed-platform bungee free-fall.\n\nOperated under strict international safety protocols with triple-checked harnesses and elastic cords tailored to body weight, the jump delivers pure adrenaline followed by a scenic walk back up the valley.',
+      history: 'Introduced in Mohan Chatti near Rishikesh by jump masters trained in New Zealand, this site established India’s first permanent fixed-platform bungee facility, transforming the quiet forested valley into a landmark destination for extreme sports.',
+      travelPlanning: {
+        baseCamp: 'Mohan Chatti Jump Zone, located 15 km from Laxman Jhula, Rishikesh.',
+        howToReach: { airport: 'Jolly Grant Airport in Dehradun (approx. 35 km away).', railwayStation: 'Yog Nagari Rishikesh or Haridwar Junction.', roadRoute: 'Reach Rishikesh by bus/taxi, then take a shuttle or cab up the Neelkanth temple road to Mohan Chatti.' },
+        permitsAndFitness: 'Minimum age is 12 years and body weight must be between 40 kg and 110 kg; medical declaration required. Not permitted for individuals with heart conditions, high blood pressure, recent fractures or pregnancy.',
+        packingEssentials: ['Snug athletic wear and well-fitted lace-up sneakers', 'Secure hair tie for long hair', 'Valid government photo ID for registration', 'Light snacks and water for post-jump recovery']
+      },
+      gallery: [
+        { src: 'https://images.unsplash.com/photo-1522163182402-834f871fd851?auto=format&fit=crop&w=1600&q=90', alt: 'High mountain gorge and canyon adventure site' },
+        { src: 'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=1200&q=90', alt: 'Forested Himalayan valley and river canyon' },
+        { src: 'https://images.unsplash.com/photo-1519904981063-b0cf448d479e?auto=format&fit=crop&w=1200&q=90', alt: 'Cliffside overlook in the Himalayan foothills' }
+      ]
+    },
+    {
+      name: 'Gulmarg Off-Piste Powder Skiing', region: 'Jammu & Kashmir', category: 'Extreme Adventures', difficulty: 'Challenging',
+      altitude: '3,980 m (Apharwat Peak)', duration: '5 days', bestSeason: 'January–March', price: 24999,
+      brief: 'Ride one of the world’s highest gondolas to the snow-laden bowls of Mount Apharwat and carve through deep, dry Himalayan powder across open alpine faces and pine-lined glades.\n\nGuided backcountry and intermediate runs offer steep vertical drops, avalanche-monitored terrain and legendary winter snow conditions.',
+      history: 'Established as a winter ski resort in 1927 during the British Raj, Gulmarg has hosted India’s National Winter Games and evolved into a world-renowned freeride powder destination thanks to the installation of the two-stage Gulmarg Gondola.',
+      travelPlanning: {
+        baseCamp: 'Gulmarg Ski Bowl, 50 km southwest of Srinagar.',
+        howToReach: { airport: 'Sheikh ul-Alam International Airport, Srinagar (SXR), about 55 km away.', railwayStation: 'Jammu Tawi or Banihal/Baramulla rail links with road onward.', roadRoute: '2-hour drive from Srinagar via Tangmarg; winter snow chains are mandatory from Tangmarg to Gulmarg.' },
+        permitsAndFitness: 'Gulmarg Gondola Phase 1 & 2 passes must be booked in advance; off-piste runs require a certified ski guide and avalanche safety gear. Strong leg conditioning and prior skiing experience are recommended for Phase 2 slopes.',
+        packingEssentials: ['Waterproof ski jacket, snow pants and thermal base layers', 'UV-blocking ski goggles, insulated gloves and neck gaiter', 'High-SPF sunscreen and lip balm (strong snow glare)', 'Wool ski socks and personal altitude/cold medication']
+      },
+      gallery: [
+        { src: 'https://images.unsplash.com/photo-1551524559-8af4e6624178?auto=format&fit=crop&w=1600&q=90', alt: 'Skier carving down deep Himalayan powder snow' },
+        { src: 'https://images.unsplash.com/photo-1483664852095-d6cc6870702d?auto=format&fit=crop&w=1200&q=90', alt: 'Snow-covered pine forest in Gulmarg winter' },
+        { src: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1200&q=90', alt: 'High alpine snow ridge under clear blue sky' }
+      ]
+    },
+
+    {
+      name: 'Hampta Pass Trek', region: 'Himachal Pradesh', category: 'Mountain Trek', difficulty: 'Challenging',
+      altitude: '4,270 m', duration: '5 days', bestSeason: 'June–September', price: 14999,
+      brief: 'The Hampta Pass route crosses from the lush Kullu Valley into the stark, high-desert landscape of Lahaul. Forest paths, wildflower meadows and the glacially shaped pass make each day feel like a journey between two different worlds.\n\nExpect steep, sustained climbs, stream crossings and changing mountain weather, with highlights including the open slopes above Jobra and the dramatic descent toward Chhatru. It is a rewarding first high Himalayan crossing for hikers who arrive fit and are prepared for altitude.',
+      history: 'Hampta is a traditional high mountain crossing between the Kullu and Lahaul regions. For generations, local shepherds have used seasonal routes through these mountains to move livestock toward summer pasture; the pass also reflects the close historical connections between the greener Kullu settlements and the trans-Himalayan valleys beyond.',
+      travelPlanning: {
+        baseCamp: 'Manali, with the trek starting near Jobra after a road transfer.',
+        howToReach: { airport: 'Bhuntar Airport (Kullu-Manali), followed by a road transfer to Manali.', railwayStation: 'Joginder Nagar is the nearest narrow-gauge station; Chandigarh is a more practical rail gateway.', roadRoute: 'Reach Manali by bus or taxi from Chandigarh, Delhi or Kullu; local transport continues to Jobra.' },
+        permitsAndFitness: 'Trek registration and local forest permissions may apply and should be confirmed with the operator before departure. Prepare with regular hill walks and cardio; the high pass requires good stamina and several days of acclimatization-aware pacing.',
+        packingEssentials: ['Layered warm clothing and a waterproof shell', 'Broken-in trekking boots and wool socks', 'Sun protection, reusable water bottles and personal medicines', 'Headlamp and a small daypack']
+      },
+      gallery: [
+        { src: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1600&q=90', alt: 'High Himalayan peaks above a mountain trail' },
+        { src: 'https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1200&q=90', alt: 'Rugged mountain ridges beneath open skies' },
+        { src: 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1200&q=90', alt: 'Mountain lake framed by alpine terrain' }
+      ]
+    },
+    {
+      name: 'Kumara Parvatha Trek', region: 'Karnataka', category: 'Mountain Trek', difficulty: 'Challenging',
+      altitude: '1,712 m', duration: '2 days', bestSeason: 'October–February', price: 4299,
+      brief: 'Kumara Parvatha rises above the Western Ghats in a demanding climb through dense forest, open grassland and exposed rocky slopes. The route rewards patient hikers with sweeping views across the Pushpagiri range and a wonderfully remote summit experience.\n\nThe long ascent from the Kukke Subramanya side is known for steep sections, warm lower-forest conditions and a more exposed upper ridge. Strong legs, an early start and careful attention to weather make the journey as memorable as the summit itself.',
+      history: 'The mountain forms part of the Pushpagiri Wildlife Sanctuary landscape in the Western Ghats, a region recognized for exceptional biodiversity and longstanding sacred associations. The nearby Kukke Subramanya temple has drawn pilgrims for centuries, and the surrounding forested hills remain intertwined with local pilgrimage traditions and village life.',
+      travelPlanning: {
+        baseCamp: 'Kukke Subramanya, the customary trailhead village at the foot of the climb.',
+        howToReach: { airport: 'Mangaluru International Airport, followed by a road journey to Kukke Subramanya.', railwayStation: 'Subrahmanya Road is the nearest station; onward local transport is needed.', roadRoute: 'Buses and taxis connect Kukke Subramanya with Mangaluru, Bengaluru and nearby towns.' },
+        permitsAndFitness: 'Forest entry rules and overnight camping restrictions can change; confirm current permissions with the local forest office. This is a strenuous trek with a long ascent and descent: build endurance beforehand and avoid attempting it in heavy rain.',
+        packingEssentials: ['Trekking shoes with strong grip', 'Two litres of water and electrolyte salts', 'Light rain protection and sun cover', 'Trail snacks, first-aid basics and a charged phone']
+      },
+      gallery: [
+        { src: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1600&q=90', alt: 'Dense green forest on a Western Ghats trail' },
+        { src: 'https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=1200&q=90', alt: 'Sunlight filtering through forest canopy' },
+        { src: 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=90', alt: 'Green mountain landscape stretching to the horizon' }
+      ]
+    },
+    {
+      name: 'Rishikesh White-Water Rafting', region: 'Uttarakhand', category: 'River Adventure', difficulty: 'Moderate',
+      altitude: 'Approx. 372 m', duration: '1 day', bestSeason: 'September–June', price: 1999,
+      brief: 'Follow the Ganga through a succession of rapids, calm pools and forested river bends on a guided rafting run from the Rishikesh area. The water offers a lively mix of paddling teamwork and quieter stretches where the scale of the surrounding Himalayan foothills comes into view.\n\nRuns vary by season and river conditions, with popular sections passing named rapids such as Roller Coaster and Golf Course. A certified river guide, correctly fitted flotation gear and a clear safety briefing are essential parts of the experience.',
+      history: 'Rishikesh is a historic pilgrimage town at the Himalayan gateway, known for its ashrams, temples and long association with yoga and spiritual study. White-water rafting is a much newer chapter in the area’s story, growing as outdoor recreation developed along the Ganga while the river’s religious and ecological importance remained central to local life.',
+      travelPlanning: {
+        baseCamp: 'Rishikesh or Shivpuri, depending on the selected rafting stretch and operator.',
+        howToReach: { airport: 'Jolly Grant Airport in Dehradun, around 20 km from Rishikesh by road.', railwayStation: 'Yog Nagari Rishikesh station; Haridwar has broader rail connections.', roadRoute: 'Rishikesh is connected to Haridwar and Dehradun by regular buses and taxis; rafting operators arrange the river put-in transfer.' },
+        permitsAndFitness: 'Use an authorized rafting operator and follow current Uttarakhand river-safety restrictions; age, health and rapid access can vary by stretch. You should be comfortable following instructions, able to swim only if required by the operator, and free of medical conditions that make strenuous activity unsafe.',
+        packingEssentials: ['Quick-drying clothes and secure footwear', 'Change of clothes and a small towel', 'Waterproof pouch for essentials', 'Sunscreen and any personal medication']
+      },
+      gallery: [
+        { src: 'https://images.unsplash.com/photo-1530866495561-507c9faab2ed?auto=format&fit=crop&w=1600&q=90', alt: 'White-water rafting on a fast-moving river' },
+        { src: 'https://images.unsplash.com/photo-1527489377706-5bf97e608852?auto=format&fit=crop&w=1200&q=90', alt: 'Raft moving through clear river water' },
+        { src: 'https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1200&q=90', alt: 'Mountain river flowing through a scenic landscape' }
+      ]
+    },
+    {
+      name: 'Dandeli Jungle & River Camp', region: 'Karnataka', category: 'River & Wildlife', difficulty: 'Easy',
+      altitude: 'Approx. 155 m', duration: '2 days', bestSeason: 'October–May', price: 5499,
+      brief: 'Dandeli combines the broad Kali River with the forests of the Western Ghats, creating an easy-going base for river activities and guided nature exploration. Depending on water levels and local operations, visitors can choose a rafting run, a gentler river outing or a forest walk with a naturalist.\n\nThe region is especially special for its rich birdlife, wooded riverbanks and the chance to slow down between active outings. Wildlife sightings are never guaranteed, so the best experience comes from patient observation and respectful distance from the forest’s inhabitants.',
+      history: 'The Kali River and the forests around Dandeli have shaped settlement, livelihoods and movement through this part of Uttara Kannada for generations. The area is home to diverse local communities, including Siddis and Halakki Vokkaligas, whose cultural traditions are part of the wider landscape. Dandeli’s later identity as a forest and nature destination grew alongside the establishment of protected areas.',
+      travelPlanning: {
+        baseCamp: 'Dandeli town, with activity meeting points arranged along the Kali River.',
+        howToReach: { airport: 'Hubballi Airport, followed by a road transfer to Dandeli.', railwayStation: 'Alnavar Junction is a nearby railhead; Hubballi offers additional connections.', roadRoute: 'Dandeli is reached by road from Hubballi, Belagavi and Karwar; check river activity transfers with the operator.' },
+        permitsAndFitness: 'Check river-activity availability and safety restrictions locally, as water releases and seasonal conditions affect access. Most outings suit beginners when led by an authorized guide; follow wildlife rules and do not enter restricted forest areas.',
+        packingEssentials: ['Light, quick-drying clothes and closed-toe shoes', 'Insect repellent and sunscreen', 'Binoculars for birdwatching', 'Reusable water bottle and a small daypack']
+      },
+      gallery: [
+        { src: 'https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=1600&q=90', alt: 'Wildlife standing at the edge of a forest clearing' },
+        { src: 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1200&q=90', alt: 'Elephant moving through a green forest habitat' },
+        { src: 'https://images.unsplash.com/photo-1444464666168-49d633b86797?auto=format&fit=crop&w=1200&q=90', alt: 'Bird perched among leafy branches' }
+      ]
+    },
+    {
+      name: 'Sandakphu Ridge Trek', region: 'West Bengal', category: 'Mountain Trek', difficulty: 'Challenging',
+      altitude: '3,636 m', duration: '6 days', bestSeason: 'April–May, October–November', price: 18999,
+      brief: 'The Sandakphu ridge route climbs through the Singalila range on a high trail with expansive views toward the world’s tallest Himalayan peaks. Rhododendron forests, open ridgelines and small mountain settlements lend variety to a walk that feels both wild and deeply connected to local communities.\n\nThe classic approach from the Darjeeling hills is a steady multi-day trek with long walking days and changeable mountain weather. Clear mornings can reveal a famous panorama of Everest, Lhotse, Makalu and Kangchenjunga, while the trail’s forests and villages reward exploration in every season.',
+      history: 'Sandakphu sits on the Singalila Ridge beside the Nepal border, along a mountain corridor long used by local residents and traders moving between settlements on either side. The wider region reflects intertwined Nepali, Tibetan and Lepcha cultural influences. The route later became known to trekkers and naturalists for its high ridge walks and Himalayan views.',
+      travelPlanning: {
+        baseCamp: 'Manebhanjan, the traditional starting point for the Sandakphu trail.',
+        howToReach: { airport: 'Bagdogra Airport, followed by a road journey via Siliguri to Manebhanjan.', railwayStation: 'New Jalpaiguri (NJP) is the main rail gateway; continue by road.', roadRoute: 'Travel from Siliguri or Darjeeling to Manebhanjan; trail access and vehicle rules are controlled locally.' },
+        permitsAndFitness: 'The route enters the Singalila National Park area and requires applicable park entry and local registration; carry valid identification and confirm current rules. Prepare for consecutive full days of walking at altitude and build fitness with regular hill hikes.',
+        packingEssentials: ['Warm layers, windproof jacket and rain cover', 'Supportive trekking boots and walking poles', 'Sun protection, headlamp and water bottle', 'Personal medicines and valid photo identification']
+      },
+      gallery: [
+        { src: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1600&q=90', alt: 'Snowy Himalayan summit beneath a dramatic sky' },
+        { src: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=90', alt: 'Wide mountain ridge in the evening light' },
+        { src: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1200&q=90', alt: 'Mountain landscape reflected in a quiet lake' }
+      ]
+    },
+    {
+      name: 'Spiti Valley Expedition', region: 'Himachal Pradesh', category: 'High-Altitude Expedition', difficulty: 'Challenging',
+      altitude: 'Up to 4,590 m', duration: '7 days', bestSeason: 'June–September', price: 24999,
+      brief: 'Spiti is a high-altitude cold-desert valley of stark mountains, deep river gorges and villages built in the shelter of the Himalaya. A road expedition links dramatic landscapes with centuries-old monasteries and settlements, while short guided walks offer a closer look at the valley beyond the roadside viewpoints.\n\nThe experience is shaped by long drives, thin air and rapidly changing weather rather than a single summit trail. Acclimatization, flexible planning and respectful visits to local communities make this remote journey safer and more rewarding.',
+      history: 'For centuries, Spiti’s high passes linked communities across the western Himalaya and formed part of regional trade and cultural exchange with Tibet. The valley’s Buddhist monasteries, including Tabo, preserve an important religious and artistic heritage. Its distinctive architecture and agricultural life reflect adaptation to a high, arid environment.',
+      travelPlanning: {
+        baseCamp: 'Kaza, the principal town and practical base for exploring the central Spiti Valley.',
+        howToReach: { airport: 'Bhuntar Airport is the nearest airport with regular regional access; road travel onward is long and mountain-dependent.', railwayStation: 'Shimla or Chandigarh are practical broad-gauge rail gateways; continue by road.', roadRoute: 'Common routes run via Shimla–Kinnaur or Manali–Kunzum Pass; seasonal closures and road conditions can change, so confirm before travel.' },
+        permitsAndFitness: 'Indian visitors generally need no inner-line permit for the main Spiti circuit, but foreign nationals and certain border areas may have additional requirements; verify current rules with authorities. Allow time to acclimatize, hydrate and avoid strenuous activity on arrival; seek medical advice for altitude-related concerns.',
+        packingEssentials: ['Warm layers, insulated jacket and windproof shell', 'Sunglasses, high-SPF sunscreen and lip balm', 'Personal medicines and basic first-aid kit', 'Reusable water bottle, snacks and offline maps']
+      },
+      gallery: [
+        { src: 'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=1600&q=90', alt: 'Remote Himalayan valley beneath a clear sky' },
+        { src: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=1200&q=90', alt: 'Mountain landscape in the glow of sunrise' },
+        { src: 'https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1200&q=90', alt: 'Hikers following a trail through mountain terrain' }
+      ]
+    }
+  ];
+
+  readonly regions = [...new Set(this.places.map((place) => place.region))].sort();
+  readonly categories = [...new Set(this.places.map((place) => place.category))].sort();
+
+  filteredPlaces(): AdventurePlace[] {
+    return this.places.filter((place) =>
+      (this.location === 'All' || place.region === this.location) &&
+      (this.category === 'All' || place.category === this.category) &&
+      (this.difficulty === 'All' || place.difficulty === this.difficulty) &&
+      (this.fitness === 'Any' || this.fitnessLevel(place) === this.fitness) &&
+      (this.duration === 'Any' || (this.duration === 'short' ? this.durationDays(place.duration) <= 2 : this.durationDays(place.duration) >= 3)) &&
+      (this.budget === 'Any' || (this.budget === 'under' ? place.price < 5000 : place.price >= 5000))
     );
   }
 
-  openTour(tour: Tour): void {
-    this.platform.setBookingDraft({ service: 'Adventure', details: { title: tour.name, batch: this.batch, travellers: this.travellers } });
-    this.selectedTour.set(tour);
+  paragraphs(brief: string): string[] {
+    return brief.split('\n\n');
   }
 
-  book(tour: Tour): void {
-    this.platform.addOrder({ type: 'Adventure', title: tour.name, detail: `${this.batch} · ${this.travellers} traveller${this.travellers > 1 ? 's' : ''}`, amount: tour.price * this.travellers, status: 'Confirmed' });
-    this.selectedTour.set(null);
-    this.notice.set('Your adventure is reserved. Find it in My Bookings.');
-    setTimeout(() => this.notice.set(''), 3500);
+  openPlace(place: AdventurePlace): void {
+    this.selectedPlace.set(place);
+    this.activeImage.set(0);
+    this.confirmation.set(null);
+    this.travelDate = '';
+    this.travelers = 1;
+    this.fullName = '';
+    this.phone = '';
+    this.pickupCity = '';
+  }
+
+  closePlace(): void {
+    this.selectedPlace.set(null);
+  }
+
+  fitnessLevel(place: AdventurePlace): 'Low' | 'Moderate' | 'High' {
+    if (place.fitness) return place.fitness;
+    if (place.difficulty === 'Challenging') return 'High';
+    if (place.difficulty === 'Moderate') return 'Moderate';
+    return 'Low';
+  }
+
+  guideInfo(place: AdventurePlace): string {
+    return place.guide || 'Certified local guide';
+  }
+
+  mealInfo(place: AdventurePlace): string {
+    return place.meals || 'Meals and dietary needs confirmed before departure';
+  }
+
+  isWishlisted(place: AdventurePlace): boolean {
+    return this.wishlistedPlaces().includes(place.name);
+  }
+
+  toggleWishlist(place: AdventurePlace): void {
+    const updated = this.isWishlisted(place)
+      ? this.wishlistedPlaces().filter((name) => name !== place.name)
+      : [place.name, ...this.wishlistedPlaces()];
+    this.wishlistedPlaces.set(updated);
+    this.writeLocal('kenkeen_adventure_wishlist', updated);
+  }
+
+  async shareAdventure(place: AdventurePlace): Promise<void> {
+    const shareData = {
+      title: place.name,
+      text: `${place.name} — ${place.duration}, ${place.difficulty}, from ₹${place.price.toLocaleString('en-IN')}`,
+      url: window.location.href
+    };
+    try {
+      if (navigator.share) await navigator.share(shareData);
+      else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(`${shareData.text}\n${shareData.url}`);
+        this.reviewNotice.set('Adventure link copied to clipboard.');
+      }
+    } catch {
+      // Sharing may be cancelled by the browser or operating system.
+    }
+  }
+
+  suggestedDates(): { value: string; label: string }[] {
+    return [1, 7, 14].map((days, index) => {
+      const date = new Date();
+      date.setDate(date.getDate() + days);
+      return {
+        value: this.toDateString(date),
+        label: index === 0 ? `Next ${date.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' })}` : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+      };
+    });
+  }
+
+  groupDiscountPercent(): number {
+    if (this.travelers >= 10) return 15;
+    if (this.travelers >= 5) return 10;
+    return 0;
+  }
+
+  bookingTotal(place: AdventurePlace): number {
+    const subtotal = place.price * this.travelers;
+    return Math.round(subtotal * (1 - this.groupDiscountPercent() / 100));
+  }
+
+  visibleReviews(): AdventureReview[] {
+    return [...this.guestReviews(), ...this.sampleReviews];
+  }
+
+  onReviewPhotoSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      this.reviewNotice.set('Please choose a photo smaller than 2 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => this.reviewPhoto.set(String(reader.result));
+    reader.readAsDataURL(file);
+  }
+
+  submitReview(place: AdventurePlace): void {
+    const comment = this.reviewComment.trim();
+    if (!comment) {
+      this.reviewNotice.set('Please add a short review before posting.');
+      return;
+    }
+    const review: AdventureReview = {
+      adventure: place.name,
+      rating: this.reviewRating,
+      name: this.reviewName.trim() || 'Adventure guest',
+      comment,
+      photo: this.reviewPhoto() || undefined,
+      createdAt: new Date().toISOString()
+    };
+    const updated = [review, ...this.guestReviews()];
+    this.guestReviews.set(updated);
+    this.writeLocal('kenkeen_adventure_reviews', updated);
+    this.reviewComment = '';
+    this.reviewName = '';
+    this.reviewPhoto.set('');
+    this.reviewRating = 5;
+    this.reviewNotice.set('Thank you. Your guest review has been saved.');
+  }
+
+  book(place: AdventurePlace, form: NgForm): void {
+    if (!form.valid || !this.travelDate || this.travelDate < this.minDate || !Number.isInteger(this.travelers) || this.travelers < 1 || this.travelers > 12) {
+      return;
+    }
+
+    const booking: AdventureBooking = {
+      id: `KKS-ADV-${Math.floor(10000 + Math.random() * 90000)}`,
+      place: place.name,
+      date: this.travelDate,
+      travelers: this.travelers,
+      name: this.fullName.trim(),
+      phone: this.phone,
+      pickupCity: this.pickupCity.trim(),
+      total: this.bookingTotal(place)
+    };
+    this.platform.startCheckout({
+      id: booking.id,
+      type: 'Adventure',
+      title: place.name,
+      detail: `${booking.date} · ${booking.travelers} traveler${booking.travelers === 1 ? '' : 's'} · ${booking.pickupCity} · ${booking.name} · ${booking.phone}`,
+      amount: booking.total,
+      status: 'Confirmed'
+    });
+  }
+
+  private durationDays(duration: string): number {
+    return Number.parseInt(duration, 10);
+  }
+
+  private today(): string {
+    const date = new Date();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${month}-${day}`;
+  }
+
+  private toDateString(date: Date): string {
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${month}-${day}`;
+  }
+
+  private readStringArray(key: string): string[] {
+    if (typeof localStorage === 'undefined') return [];
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private readReviews(): AdventureReview[] {
+    if (typeof localStorage === 'undefined') return [];
+    try {
+      const value = JSON.parse(localStorage.getItem('kenkeen_adventure_reviews') || '[]');
+      return Array.isArray(value) ? value as AdventureReview[] : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private writeLocal(key: string, value: unknown): void {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      this.reviewNotice.set('Saved for this view, but browser storage is currently full.');
+    }
   }
 }
