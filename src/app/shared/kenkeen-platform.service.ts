@@ -18,6 +18,8 @@ export interface DemoUser {
   email: string;
 }
 
+export type DemoRegistrationResult = 'created' | 'already-exists' | 'storage-error';
+
 export type PendingCheckout = Omit<KenkeenOrder, 'id' | 'createdAt' | 'paymentMethod' | 'paymentStatus'> & { id?: string };
 
 export interface EarlyAccessLead {
@@ -40,6 +42,7 @@ export class KenkeenPlatformService {
   readonly orderCount = computed(() => this.orders().length);
   readonly cart = signal<{ name: string; quantity: number; price: number }[]>([]);
   readonly bookingDraft = signal<BookingDraft | null>(null);
+  private readonly demoAccounts = signal<DemoUser[]>(this.readDemoAccounts());
   readonly currentUser = signal<DemoUser | null>(this.readDemoUser());
   readonly pendingCheckout = signal<PendingCheckout | null>(null);
 
@@ -69,9 +72,28 @@ export class KenkeenPlatformService {
     return saved;
   }
 
-  setDemoUser(user: DemoUser): void {
-    this.currentUser.set(user);
-    if (this.storageAvailable) localStorage.setItem('kenkeen_demo_user', JSON.stringify(user));
+  registerDemoUser(user: DemoUser): DemoRegistrationResult {
+    const email = user.email.trim().toLowerCase();
+    if (this.demoAccounts().some((account) => account.email === email)) return 'already-exists';
+    const account = { name: user.name.trim(), email };
+    const updated = [...this.demoAccounts(), account];
+    if (this.storageAvailable) {
+      try {
+        localStorage.setItem('kenkeen_demo_accounts', JSON.stringify(updated));
+      } catch {
+        return 'storage-error';
+      }
+    }
+    this.demoAccounts.set(updated);
+    this.setCurrentDemoUser(account);
+    return 'created';
+  }
+
+  loginDemoUser(email: string): boolean {
+    const account = this.demoAccounts().find((user) => user.email === email.trim().toLowerCase());
+    if (!account) return false;
+    this.setCurrentDemoUser(account);
+    return true;
   }
 
   signOut(): void {
@@ -137,9 +159,30 @@ export class KenkeenPlatformService {
       const value: unknown = JSON.parse(localStorage.getItem('kenkeen_demo_user') ?? 'null');
       if (typeof value !== 'object' || value === null || !('name' in value) || !('email' in value)) return null;
       const user = value as DemoUser;
-      return typeof user.name === 'string' && typeof user.email === 'string' ? user : null;
+      if (typeof user.name !== 'string' || typeof user.email !== 'string') return null;
+      return this.demoAccounts().find((account) => account.email === user.email) ?? null;
     } catch {
       return null;
     }
+  }
+
+  private readDemoAccounts(): DemoUser[] {
+    if (typeof localStorage === 'undefined') return [];
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem('kenkeen_demo_accounts') ?? '[]');
+      if (!Array.isArray(value)) return [];
+      return value.filter((item): item is DemoUser =>
+        typeof item === 'object' && item !== null &&
+        'name' in item && typeof item.name === 'string' &&
+        'email' in item && typeof item.email === 'string'
+      );
+    } catch {
+      return [];
+    }
+  }
+
+  private setCurrentDemoUser(user: DemoUser): void {
+    this.currentUser.set(user);
+    if (this.storageAvailable) localStorage.setItem('kenkeen_demo_user', JSON.stringify(user));
   }
 }

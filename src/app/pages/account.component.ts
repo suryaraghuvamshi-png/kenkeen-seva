@@ -12,8 +12,8 @@ import { DemoUser, KenkeenPlatformService } from '../shared/kenkeen-platform.ser
     <section class="page-section"><div class="container account-layout">
       <article class="account-card card">
         <div class="mode-tabs" role="tablist" aria-label="Account options">
-          <button type="button" [class.active]="mode() === 'login'" (click)="mode.set('login')">Log in</button>
-          <button type="button" [class.active]="mode() === 'signup'" (click)="mode.set('signup')">Sign up</button>
+          <button type="button" [class.active]="mode() === 'login'" (click)="setMode('login')">Log in</button>
+          <button type="button" [class.active]="mode() === 'signup'" (click)="setMode('signup')">Sign up</button>
         </div>
         <div *ngIf="platform.currentUser() as user; else accountForm">
           <span class="eyebrow">SIGNED IN  ACCOUNT</span><h2>Hello, {{ user.name }}</h2><p class="muted">{{ user.email }}</p>
@@ -29,7 +29,8 @@ import { DemoUser, KenkeenPlatformService } from '../shared/kenkeen-platform.ser
             <label class="field">Email address<input name="email" type="email" [(ngModel)]="email" autocomplete="email" maxlength="254" required></label>
             <button class="btn btn-gold submit" type="submit" [disabled]="!form.valid">{{ mode() === 'signup' ? 'Create  account' : 'Continue with  account' }}</button>
           </form>
-          <p class="message" *ngIf="message()" role="status">{{ message() }}</p>
+          <p class="message" *ngIf="message()" [class.error]="messageIsError()" role="status">{{ message() }}</p>
+          <p class="demo-help">Demo login works only after an account is created in this browser. No password is stored.</p>
         </ng-template>
       </article>
     </div></section>
@@ -40,7 +41,7 @@ import { DemoUser, KenkeenPlatformService } from '../shared/kenkeen-platform.ser
     .mode-tabs{display:flex;gap:18px;border-bottom:1px solid var(--line)}.mode-tabs button{border:0;border-bottom:2px solid transparent;background:transparent;padding:0 3px 11px;color:var(--muted);font-size:13px;font-weight:700}.mode-tabs button.active{border-color:var(--gold);color:var(--navy)}
     form{display:grid;gap:15px}.submit{width:100%;margin-top:5px}.text-button{display:block;margin:12px auto 0;border:0;background:transparent;color:var(--muted);font-size:12px}
     .demo-notice{border-left:3px solid var(--gold);border-radius:0 8px 8px 0;background:#fbf6e8;padding:18px;color:#625126;font-size:12px;line-height:1.6}.demo-notice p{margin:6px 0 0}
-    .message{color:#426c49;font-size:12px}
+    .message{color:#426c49;font-size:12px}.message.error{color:#a34232}.demo-help{margin:16px 0 0;color:var(--muted);font-size:11px;line-height:1.55}
     @media(max-width:680px){.account-layout{grid-template-columns:1fr}.account-card{padding:22px}}
   `]
 })
@@ -49,29 +50,48 @@ export class AccountComponent {
   private readonly router = inject(Router);
   readonly mode = signal<'login' | 'signup'>('login');
   readonly message = signal('');
+  readonly messageIsError = signal(false);
   name = '';
   email = '';
 
   continue(form: NgForm): void {
     const normalizedEmail = this.email.trim().toLowerCase();
     if (!form.valid || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      this.message.set('Enter a valid email address to continue.');
+      this.setMessage('Enter a valid email address to continue.', true);
       return;
     }
-    const user: DemoUser = {
-      name: this.mode() === 'signup' ? this.name.trim() : normalizedEmail.split('@')[0],
-      email: normalizedEmail
-    };
-    if (!user.name) {
-      this.message.set('Enter your name to create an account.');
+
+    if (this.mode() === 'signup') {
+      const name = this.name.trim();
+      if (!name) {
+        this.setMessage('Enter your name to create an account.', true);
+        return;
+      }
+      const result = this.platform.registerDemoUser({ name, email: normalizedEmail });
+      if (result === 'already-exists') {
+        this.setMessage('An account already exists with this email. Please log in.', true);
+        return;
+      }
+      if (result === 'storage-error') {
+        this.setMessage('Could not save your demo account in this browser. Check available storage and try again.', true);
+        return;
+      }
+    } else if (!this.platform.loginDemoUser(normalizedEmail)) {
+      this.setMessage('No account was found for this email. Please sign up first.', true);
       return;
     }
-    this.platform.setDemoUser(user);
+
     if (this.platform.pendingCheckout()) {
       this.continueToPayment();
       return;
     }
-    this.message.set(' account ready. Email verification is not enabled.');
+    this.setMessage(this.mode() === 'signup' ? 'Demo account created successfully.' : 'You are logged in to your demo account.');
+  }
+
+  setMode(mode: 'login' | 'signup'): void {
+    this.mode.set(mode);
+    this.message.set('');
+    this.messageIsError.set(false);
   }
 
   continueToPayment(): void {
@@ -81,5 +101,10 @@ export class AccountComponent {
   signOut(): void {
     this.platform.signOut();
     this.message.set('You have signed out of the account.');
+  }
+
+  private setMessage(message: string, isError = false): void {
+    this.message.set(message);
+    this.messageIsError.set(isError);
   }
 }
