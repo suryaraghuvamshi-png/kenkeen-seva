@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
 
 type TravelMode = 'Luxury buses' | 'Flights' | 'Outstation cabs' | 'Bus';
@@ -21,14 +22,18 @@ interface FeaturedPlace {
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   template: `
-    <section class="service-hero travel-hero"><div class="container"><span class="eyebrow">THE JOURNEY IS YOURS</span><h1>Travel with <span class="gold-text">Ease.</span></h1><p>Explore new destinations, enjoy comfortable stays, and experience hassle-free journeys. From transport and hotel bookings to complete tour packages, we take care of every detail so you can travel comfortably, confidently, and stress-free.</p></div></section>
+    <section class="service-hero travel-hero"><div class="container"><span class="eyebrow">THE JOURNEY IS YOURS</span><h1>Travel with <span class="gold-text">Ease.</span></h1><p>Compare sample bus, flight and outstation cab options, explore popular routes and destination guides, and keep your trip details together. Availability and fares shown here are demo booking data.</p></div></section>
     <section class="division-overview"><div class="container">
       <article class="definition-card card"><span class="eyebrow">WHAT IS KENKEEN TRAVEL?</span><h2>One place for the whole journey.</h2><p>Travel brings your transport choices and trip planning together, helping you compare routes, book buses, flights or cabs, and keep the details close at hand.</p></article>
       <div class="division-gallery" aria-label="Travel photo gallery"><figure *ngFor="let photo of gallery"><img [src]="photo.src" [alt]="photo.alt" loading="lazy"><figcaption>{{ photo.caption }}</figcaption></figure></div>
       <!-- <section class="tier-section" aria-labelledby="travel-tiers"><div class="tier-heading"><span class="eyebrow">COMFORT, YOUR WAY</span><h2 id="travel-tiers" class="section-title">Hospitality &amp; facilities</h2><p>Compare the onboard comforts and support included with each travel tier.</p></div><div class="tier-grid"><article class="tier-card card" *ngFor="let tier of hospitalityTiers"><span class="tier-level">{{ tier.level }}</span><h3>{{ tier.name }}</h3><dl><div><dt>Seat &amp; space</dt><dd>{{ tier.seat }}</dd></div><div><dt>Amenities</dt><dd>{{ tier.amenities }}</dd></div><div><dt>Flexibility &amp; help</dt><dd>{{ tier.support }}</dd></div></dl></article></div></section> -->
     </div></section>
+    <section class="container division-paths" aria-label="Travel guides">
+      <a routerLink="/travel/transport"><span>BUSES, FLIGHTS &amp; CABS</span><strong>Compare ways to reach your destination.</strong><b aria-hidden="true">→</b></a>
+      <a routerLink="/travel/pilgrimage"><span>PILGRIMAGE &amp; HERITAGE</span><strong>Plan meaningful visits and local travel.</strong><b aria-hidden="true">→</b></a>
+    </section>
     <section class="page-section"><div class="container">
       <div class="search-card card">
         <div class="tabs"><button *ngFor="let mode of modes" [class.selected]="activeMode() === mode" (click)="activeMode.set(mode)"><span>{{ mode === 'Luxury buses' ? '▰' : mode === 'Flights' ? '✈' : '⌖' }}</span>{{ mode }}</button></div>

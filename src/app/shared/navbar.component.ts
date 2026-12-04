@@ -16,12 +16,7 @@ import { KenkeenPlatformService } from './kenkeen-platform.service';
           <span><strong>KENKEEN SEVA</strong><small>(OPC) PRIVATE LIMITED</small></span>
         </a>
         <div class="nav-controls">
-          <!-- <label class="city-select">
-            <span>⌖</span>
-            <select name="headerCity" aria-label="Select your city" [ngModel]="platform.selectedCity()" (ngModelChange)="changeCity($event)">
-              <option *ngFor="let city of platform.cities" [value]="city">{{ city }}</option>
-            </select>
-          </label> -->
+         
           <button class="menu-toggle" type="button" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()" aria-controls="main-navigation" [attr.aria-label]="menuOpen() ? 'Close menu' : 'Open menu'">
             <span aria-hidden="true">{{ menuOpen() ? '✕' : '☰' }}</span>
             <span class="sr-only">Toggle menu</span>
@@ -55,7 +50,7 @@ import { KenkeenPlatformService } from './kenkeen-platform.service';
     .bookings-link span { display: inline-grid; place-items: center; min-width: 17px; height: 17px; margin-left: 3px; border-radius: 50%; background: var(--gold); color: var(--navy); font-size: 10px; }
     .nav-controls { display: flex; align-items: center; gap: 12px; }
     .city-select { display: flex; align-items: center; gap: 4px; color: #a98719; }
-    .city-select select { min-height: 40px; max-width: 112px; border: 1px solid #e7eaf0; border-radius: 5px; background: #fff; padding: 0 7px; color: var(--navy); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .city-select select { min-height: 40px; max-width: 126px; border: 1px solid #e7eaf0; border-radius: 5px; background: #fff; padding: 0 7px; color: var(--navy); font-size: 12px; font-weight: 700; cursor: pointer; }
     .city-select select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
     .menu-toggle { display: none; width: 44px; height: 44px; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--navy); font-size: 22px; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }

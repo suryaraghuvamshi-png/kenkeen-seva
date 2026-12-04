@@ -39,7 +39,18 @@ button { cursor: pointer; }
 .page-section { padding: 54px 0 76px; }
 .grid { display: grid; gap: 20px; }
 .toast { position: fixed; z-index: 20; right: 24px; bottom: 24px; border-radius: 8px; background: var(--navy); color: white; padding: 14px 18px; box-shadow: 0 12px 32px #0a192f33; }
-@media (max-width: 680px) { .container { width: min(100% - 32px, 1160px); } .page-section { padding: 40px 0 56px; } .service-hero { padding: 48px 0 58px; } }
+.division-paths { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; margin-top:24px; margin-bottom:22px; }
+.division-paths a { display:grid; grid-template-columns:1fr auto; align-items:center; gap:7px 12px; min-height:84px; border:1px solid var(--line); border-left:3px solid var(--gold); border-radius:8px; background:#fff; padding:15px 17px; color:var(--navy); text-decoration:none; transition:transform .2s,border-color .2s,box-shadow .2s; }
+.division-paths a:hover { transform:translateY(-2px); border-color:#d6c18a; box-shadow:0 10px 24px #0a192f0d; }
+.division-paths a:focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
+.division-paths a span { grid-column:1/-1; color:#947619; font-size:9px; font-weight:700; letter-spacing:.12em; }
+.division-paths a strong { font:600 13px/1.45 var(--serif); }
+.division-paths a b { color:var(--gold); }
+.food-paths a { border-left-color:#66864a; }
+.food-paths a span,.food-paths a b { color:#66864a; }
+.parcel-paths a { border-left-color:#b65d36; }
+.parcel-paths a span,.parcel-paths a b { color:#b65d36; }
+@media (max-width: 680px) { .container { width: min(100% - 32px, 1160px); } .page-section { padding: 40px 0 56px; } .service-hero { padding: 48px 0 58px; } .division-paths { grid-template-columns:1fr; gap:9px; margin-top:19px; } .division-paths a { min-height:75px; padding:13px 14px; } }
 
 .adventure-page .adventure-hero { animation: adventure-hero-arrive .9s ease-out both; }
 .adventure-page .adventure-hero .container > * { animation: adventure-rise-in .65s ease-out both; }

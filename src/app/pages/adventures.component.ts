@@ -1,11 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
 
 interface AdventurePlace {
   name: string;
   region: string;
+  country?: string;
   category: string;
   difficulty: string;
   fitness?: 'Low' | 'Moderate' | 'High';
@@ -53,14 +55,14 @@ interface AdventureReview {
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   template: `
     <div class="adventure-page">
     <section class="service-hero adventure-hero">
       <div class="container">
         <span class="eyebrow">GO BEYOND THE EVERYDAY</span>
         <h1>Explore the <span class="gold-text">Extraordinary.</span></h1>
-        <p>Discover breathtaking destinations, exciting adventures, and unforgettable travel experiences. From peaceful getaways to thrilling outdoor activities, we bring you carefully planned journeys, comfortable stays, and personalized services. All you need to do is choose your destination and enjoy every moment.</p>
+        <p>Browse guided treks, water activities, wildlife walks and curated destinations. Review difficulty, season, planning notes and sample prices before sending a trip request to demo checkout.</p>
       </div>
     </section>
 
@@ -93,6 +95,10 @@ interface AdventureReview {
             <p>{{ way.activities }}</p>
           </article>
         </div>
+        <nav class="division-paths" aria-label="Adventure guides">
+          <a routerLink="/adventure/treks"><span>GUIDED TREKS</span><strong>Choose a trail and plan a guided hike.</strong><b aria-hidden="true">→</b></a>
+          <a routerLink="/adventure/water-wildlife"><span>WATER &amp; WILDLIFE</span><strong>Explore responsible outdoor experiences.</strong><b aria-hidden="true">→</b></a>
+        </nav>
       </div>
     </section>
 
@@ -102,9 +108,13 @@ interface AdventureReview {
           <div><span class="eyebrow">CURATED FOR YOU</span><h2 class="section-title">Find your next story</h2></div>
           <p>Every destination includes the details you need to plan with confidence, from local context to what to pack.</p>
         </div>
+        <div class="destination-scope" role="group" aria-label="Choose destination scope">
+          <button *ngFor="let scope of destinationScopes" type="button" [class.active]="destinationScope === scope.value" [attr.aria-pressed]="destinationScope === scope.value" (click)="setDestinationScope(scope.value)">{{ scope.label }}</button>
+        </div>
+        <p class="catalog-note">State filters explore destinations across India; international guides feature Nepal, Bhutan and Sri Lanka. Trip prices and entry rules are previews—confirm current details with official sources before travel.</p>
         <div class="filters">
           <select class="control" aria-label="Filter by region" [(ngModel)]="location">
-            <option value="All">All regions</option>
+            <option value="All">All states / destinations</option>
             <option *ngFor="let region of regions" [value]="region">{{ region }}</option>
           </select>
           <select class="control" aria-label="Filter by adventure category" [(ngModel)]="category">
@@ -135,7 +145,7 @@ interface AdventureReview {
               <button class="share-button" type="button" (click)="shareAdventure(place)" [attr.aria-label]="'Share ' + place.name">↗</button>
             </div>
             <div class="tour-body">
-              <div class="tour-meta">{{ place.region }} <span>·</span> {{ place.duration }} <span>·</span> {{ place.difficulty }}</div>
+              <div class="tour-meta"><span class="destination-country">{{ place.country || 'India' }}</span><span>{{ place.region }}</span><span>·</span>{{ place.duration }}<span>·</span>{{ place.difficulty }}</div>
               <h3>{{ place.name }}</h3>
               <p>{{ place.brief.split('\\n\\n')[0] }}</p>
               <div class="tour-tags"><span>{{ place.category }}</span><span>{{ place.bestSeason }}</span></div>
@@ -321,6 +331,12 @@ interface AdventureReview {
     .destinations{background:#fcf9f4}
     .section-heading{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:22px}
     .section-heading p{max-width:440px;margin:0;color:var(--muted)}
+    .destination-scope{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+    .destination-scope button{min-height:38px;border:1px solid #dfe5dc;border-radius:22px;background:#fff;padding:0 15px;color:#526174;font-size:12px;font-weight:700;transition:background .2s,border-color .2s,color .2s}
+    .destination-scope button:hover{border-color:#6f9b68;color:#2e6f3a}
+    .destination-scope button.active{border-color:#2e6f3a;background:#2e6f3a;color:#fff}
+    .destination-scope button:focus-visible{outline:3px solid #78a76c70;outline-offset:2px}
+    .catalog-note{margin:0 0 16px;color:#687466;font-size:12px;line-height:1.6}
     .filters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:22px}
     .filters select{min-width:0}
     .filters select:focus-visible,.explore-btn:focus-visible,.close:focus-visible{outline:3px solid #c6972770;outline-offset:3px}
@@ -331,8 +347,9 @@ interface AdventureReview {
     .wishlist-button,.share-button{position:absolute;top:10px;display:grid;width:38px;height:38px;place-items:center;border:1px solid #ffffffb8;border-radius:50%;background:#ffffffed;color:var(--navy);box-shadow:0 5px 16px #0a192f20;font-size:19px;cursor:pointer}
     .wishlist-button{right:54px}.wishlist-button.saved{color:#a54835}.share-button{right:10px}
     .tour-body{padding:18px}
-    .tour-meta{color:#697586;font-size:13px}
-    .tour-meta span{margin:0 4px;color:var(--gold)}
+    .tour-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px;color:#697586;font-size:13px}
+    .tour-meta span{color:var(--gold)}
+    .tour-meta .destination-country{margin-right:3px;border-radius:14px;background:#edf4e9;padding:3px 8px;color:#356b3b;font-size:10px;font-weight:700}
     .tour h3{margin:9px 0;color:var(--navy);font:600 19px/1.35 var(--serif)}
     .tour-body>p{min-height:78px;margin:0;color:var(--muted);font-size:14px;line-height:1.65}
     .tour-tags{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
@@ -452,6 +469,7 @@ export class AdventuresComponent {
 
   location = 'All';
   category = 'All';
+  destinationScope: 'All' | 'India' | 'International' = 'All';
   difficulty = 'All';
   duration = 'Any';
   budget = 'Any';
@@ -483,6 +501,11 @@ export class AdventuresComponent {
     { name: 'Wildlife Adventures', icon: '♧', activities: 'Safaris, birdwatching and nature walks' },
     { name: 'Exploration Adventures', icon: '⌖', activities: 'Caves, forests, waterfalls and deserts' },
     { name: 'Extreme Adventures', icon: '↯', activities: 'Supervised jumps, rappelling and challenges' }
+  ];
+  readonly destinationScopes: { value: 'All' | 'India' | 'International'; label: string }[] = [
+    { value: 'All', label: 'All destinations' },
+    { value: 'India', label: 'India · National' },
+    { value: 'International', label: 'International' }
   ];
   readonly safetyPoints = [
     { number: '01', title: 'Qualified leaders', description: 'Choose experienced local guides with appropriate training for the activity and route.' },
@@ -847,14 +870,139 @@ export class AdventuresComponent {
         { src: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=1200&q=90', alt: 'Mountain landscape in the glow of sunrise' },
         { src: 'https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1200&q=90', alt: 'Hikers following a trail through mountain terrain' }
       ]
+    },
+    {
+      name: 'Madurai Meenakshi Temple & Old-Town Walk', region: 'Tamil Nadu', category: 'Exploration Adventures', difficulty: 'Easy',
+      altitude: 'Approx. 140 m', duration: '1 day', bestSeason: 'October–March', price: 3499,
+      brief: 'Discover the streets and temple precincts of Madurai on a guided heritage walk centered on the Meenakshi Amman Temple. The towering gopurams, sculptural details and lively market lanes offer a close-up introduction to the city’s long-standing temple culture.\n\nTemple entry, photography and dress rules can vary by area and date. Check current visitor guidance before arrival and allow extra time during festivals and busy darshan periods.',
+      history: 'The Meenakshi Amman Temple is a major historic landmark in Madurai, associated with the city’s Tamil literary and religious traditions. Its present complex developed over many centuries, with extensive construction and renovation during the Nayak period.',
+      travelPlanning: {
+        baseCamp: 'Madurai city, with the temple precincts accessible from the central market area.',
+        howToReach: { airport: 'Madurai Airport (IXM), with domestic connections and road transfers into the city.', railwayStation: 'Madurai Junction connects with Chennai, Coimbatore and other major cities.', roadRoute: 'Madurai is linked by national highways to Tiruchirappalli, Dindigul and Tirunelveli.' },
+        permitsAndFitness: 'Review the temple’s current entry, security, dress and photography guidance before visiting. The walk is mostly on paved streets but includes standing and navigating crowded lanes; follow local instructions.',
+        packingEssentials: ['Modest clothing suitable for a place of worship', 'Comfortable walking shoes for the surrounding streets', 'Water bottle and sun protection', 'Small bag and valid photo identification']
+      },
+      gallery: [
+        { src: 'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=1600&q=90', alt: 'Ornate temple architecture in India' },
+        { src: 'https://images.unsplash.com/photo-1606293926075-69a00dbfde81?auto=format&fit=crop&w=1200&q=90', alt: 'Colorful carved temple tower viewed from below' },
+        { src: 'https://images.unsplash.com/photo-1609766857041-ed402ea8069a?auto=format&fit=crop&w=1200&q=90', alt: 'Historic Indian temple courtyard and stone details' }
+      ]
+    },
+    {
+      name: 'Hampi Virupaksha Temple & Bazaar Heritage Trail', region: 'Karnataka', category: 'Exploration Adventures', difficulty: 'Easy',
+      altitude: 'Approx. 470 m', duration: '2 days', bestSeason: 'October–February', price: 5999,
+      brief: 'Walk through the historic riverside settlement of Hampi, linking Virupaksha Temple, the old bazaar street and nearby Vijayanagara-era monuments. A local guide can help connect the temple landscape, boulder-strewn terrain and remains of the former imperial city.\n\nThe site covers a broad, sunny landscape with uneven stone paths. Start early, carry water and check current monument hours and ticketing information before visiting.',
+      history: 'Hampi preserves remains of Vijayanagara, a major South Indian empire whose capital flourished from the fourteenth to sixteenth centuries. The Virupaksha Temple remains an active place of worship within this wider archaeological landscape.',
+      travelPlanning: {
+        baseCamp: 'Hampi village or Hospet (Hosapete), with local transport to the monument zone.',
+        howToReach: { airport: 'Jindal Vijaynagar Airport near Toranagallu, with limited schedules; Hubballi is another regional option.', railwayStation: 'Hosapete Junction is the closest major railway station.', roadRoute: 'Buses and taxis connect Hospet with Bengaluru, Hubballi and other Karnataka cities.' },
+        permitsAndFitness: 'Check current monument opening hours, entry tickets and temple visitor instructions. Expect uneven stone paths, heat and significant walking between sites; some temple areas have separate access rules.',
+        packingEssentials: ['Comfortable walking shoes with grip', 'Sun hat, sunscreen and refillable water', 'Modest clothing for temple areas', 'Light day bag and photo identification']
+      },
+      gallery: [
+        { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQJaO1zTFbyCLHJZLUWzHlHtLKLwRCNwmbWELfv2GBluw&s=10', alt: 'Historic South Indian temple tower' },
+        { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQy_NXk3BrRu-Q7FVZxr6JM63kegJaAS6ybAlOll2YypQ&s=10', alt: 'Stone temple architecture surrounded by greenery' },
+        { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT7ZcnMNs5bx2LqXR3_OJUBbHcT3Wn9iZ6fHAUrobktCQ&s=10', alt: 'Ancient stone courtyard in an Indian heritage site' }
+      ]
+    },
+    {
+      name: 'Varanasi Kashi Vishwanath & Ganga Heritage Walk', region: 'Uttar Pradesh', category: 'Exploration Adventures', difficulty: 'Easy',
+      altitude: 'Approx. 80 m', duration: '2 days', bestSeason: 'October–March', price: 4999,
+      brief: 'Explore Varanasi’s old lanes, riverside ghats and the Kashi Vishwanath Temple precinct with time to learn about the city’s living religious traditions. The walk offers a thoughtful introduction to the relationship between the Ganga, historic neighborhoods and daily life in one of India’s oldest continuously inhabited cities.\n\nCrowds, river conditions and temple access vary. Follow local guidance, use authorized entry routes and confirm current darshan, security and photography rules before travelling.',
+      history: 'Kashi Vishwanath is one of the twelve Jyotirlinga shrines in Hindu tradition and a major pilgrimage destination. Varanasi’s ghats and sacred geography have drawn pilgrims, scholars and visitors for centuries.',
+      travelPlanning: {
+        baseCamp: 'Varanasi city, with local transport to the old city and riverfront.',
+        howToReach: { airport: 'Lal Bahadur Shastri International Airport (VNS), north-west of the city.', railwayStation: 'Varanasi Junction and Banaras stations connect with major Indian rail routes.', roadRoute: 'National highways connect Varanasi with Prayagraj, Lucknow and nearby cities; expect slower traffic in the old city.' },
+        permitsAndFitness: 'Check current temple entry, security, crowd-management and photography guidance. The old-city walk includes narrow lanes, steps and dense crowds; choose a locally authorized guide and keep personal belongings secure.',
+        packingEssentials: ['Comfortable walking shoes suitable for steps', 'Modest clothing for temple visits', 'Small water bottle and sun protection', 'Minimal valuables and valid photo identification']
+      },
+      gallery: [
+        { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSU5bg8B3gFwJv0wweUomElLPTR559SqW7hX_ZlnNRNAA&s=10', alt: 'Historic riverside temples along the Ganga in Varanasi' },
+        { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQUPHc8PudQ0lPpaaMiaCRiI3eFSm0TJNPCZEHtyT7vxw&s=10', alt: 'Temple architecture and a sacred riverfront in India' },
+        { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRzGeHxRaNerkxWHb9K5F5MPB20UVtasQDTwb-xADyb5Q&s', alt: 'Boats and historic buildings along an Indian river' }
+      ]
+    },
+    {
+      name: 'Thiksey Monastery & Leh Valley Cultural Trail', region: 'Ladakh', category: 'Exploration Adventures', difficulty: 'Moderate',
+      altitude: 'About 3,600 m', duration: '3 days', bestSeason: 'June–September', price: 10999,
+      brief: 'Take a guided day trip through the Indus Valley to Thiksey Monastery, with time to explore its hilltop setting, local settlements and nearby cultural landmarks. The route offers broad views across Ladakh’s high-desert landscape and an introduction to the region’s Buddhist heritage.\n\nLeh is at high altitude. Plan rest and acclimatization on arrival before strenuous activity, and follow monastery etiquette and local advice throughout the visit.',
+      history: 'Thiksey Monastery is a Tibetan Buddhist monastery of the Gelug school, set on a hill above the Indus Valley. Its architecture and daily monastic life form part of Ladakh’s distinctive cultural landscape.',
+      travelPlanning: {
+        baseCamp: 'Leh, with the monastery and Indus Valley sites reached by local road transfers.',
+        howToReach: { airport: 'Kushok Bakula Rimpochee Airport (IXL) in Leh.', railwayStation: 'Ladakh has no railway; the nearest broad-gauge railheads are in Jammu or Chandigarh.', roadRoute: 'Seasonal road routes reach Leh from Srinagar or Manali; check official road and weather updates before travel.' },
+        permitsAndFitness: 'Allow at least 24–48 hours to acclimatize in Leh before exertion and seek medical guidance if you have altitude-related health concerns. Check current monastery visiting hours, local access rules and any permit requirements.',
+        packingEssentials: ['Warm layers and a windproof jacket', 'Sun hat, sunglasses and high-SPF sunscreen', 'Refillable water bottle and personal medication', 'Modest clothing and valid photo identification']
+      },
+      gallery: [
+        { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTHqqVfl2faFWhnFn5ana6Ui2f-VapughG4AF0nKvBu6A&s=10', alt: 'Himalayan monastery landscape beneath high mountain peaks' },
+        { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTEsJCHXu8mG3Ob3eXEuUrP56DuHdawz_wr884WDCy7BA&s=10', alt: 'High-altitude valley in the Himalayas' },
+        { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_I8hs7mK4CRWtr2RgLlfK3Xr6DAwv3aywtGw6VseTBA&s=10', alt: 'A snow-covered Himalayan mountain under the evening sky' }
+      ]
+    },
+    {
+      name: 'Ghorepani & Poon Hill Himalayan Trek', region: 'Annapurna Region', country: 'Nepal', category: 'Mountain Trek', difficulty: 'Moderate',
+      altitude: '3,210 m (Poon Hill)', duration: '6 days', bestSeason: 'March–May, October–November', price: 37999,
+      brief: 'Walk through stone-built Gurung and Magar villages, rhododendron forests and mountain viewpoints on a classic foothills trek in Nepal’s Annapurna region. Dawn at Poon Hill can reveal a broad Himalayan panorama when weather is clear.\n\nThis route is a multi-day hike with steep stone stairways and changing altitude. A gradual pace, local guidance and flexible plans help make the journey more comfortable.',
+      history: 'The Annapurna region is home to diverse communities and long-established mountain trails connecting villages and high pastures. The Annapurna Conservation Area was established to protect the region’s landscapes, wildlife and cultural heritage while supporting local livelihoods.',
+      travelPlanning: {
+        baseCamp: 'Pokhara, with road transfers to the trailhead near Nayapul or Ulleri depending on the itinerary.',
+        howToReach: { airport: 'Tribhuvan International Airport in Kathmandu, then a domestic flight or road transfer to Pokhara.', railwayStation: 'No passenger railway serves Pokhara; use road connections from Kathmandu or the Indian border.', roadRoute: 'Pokhara connects to Kathmandu by highway; local jeeps and buses reach trail villages.' },
+        permitsAndFitness: 'Trekking permits and registration requirements can change; confirm current rules with Nepal Tourism Board or the relevant local authority. Expect long walking days and steep steps; allow time to acclimatize and carry valid travel documents.',
+        packingEssentials: ['Layered clothing and a waterproof shell', 'Broken-in trekking shoes and warm socks', 'Sun protection, reusable water bottle and water treatment', 'Personal medication and a headlamp']
+      },
+      gallery: [
+        { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRuz_ArNn6L78UGYTGRvOEQhF1ivA0FjO_aSOk2V-wygw&s=10', alt: 'Himalayan mountain range above a forested Nepal valley' },
+        { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSS75MNx0oKT02QwHCqexQDBddbMFf9hgZMMXkuFe14kg&s=10', alt: 'Snow-covered peaks in the Annapurna region' },
+        { src: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1200&q=90', alt: 'Mountain summit beneath a dramatic evening sky' }
+      ]
+    },
+    {
+      name: 'Paro Taktsang Monastery Trail', region: 'Paro Valley', country: 'Bhutan', category: 'Exploration Adventures', difficulty: 'Moderate',
+      altitude: 'About 3,120 m', duration: '4 days', bestSeason: 'March–May, September–November', price: 45999,
+      brief: 'Hike through pine forest above Paro Valley to the cliffside Taktsang monastery, widely known as the Tiger’s Nest. The route combines mountain scenery, cultural context and a steady uphill walk to one of Bhutan’s best-known landmarks.\n\nThe trail is steep in places and visitors must follow monastery etiquette and local instructions. Weather, access rules and visitor arrangements may change, so plan with current official guidance.',
+      history: 'Taktsang Palphug Monastery is associated with the Bhutanese Buddhist tradition and the legend of Guru Padmasambhava’s arrival in the region. The present monastery complex was established in the late seventeenth century on a cliffside above Paro Valley.',
+      travelPlanning: {
+        baseCamp: 'Paro town, with the trailhead reached by local road transfer.',
+        howToReach: { airport: 'Paro International Airport, subject to current international flight schedules and entry requirements.', railwayStation: 'Bhutan has no passenger railway; international visitors commonly connect by air or overland from India.', roadRoute: 'Paro is connected by road to Thimphu and other main valleys; check border and permit arrangements before travel.' },
+        permitsAndFitness: 'Check current Bhutan visa, entry permit, guide and Sustainable Development Fee requirements with official Bhutan tourism sources before booking. The hike involves a sustained uphill climb and stairs; use a local guide where required and respect monastery rules.',
+        packingEssentials: ['Modest clothing suitable for a monastery visit', 'Comfortable hiking shoes with grip', 'Rain layer, sun protection and refillable water bottle', 'Passport, travel documents and personal medication']
+      },
+      gallery: [
+        { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTa09HzfdAFtzPIy1gZTcAuwNmos4faqy1stFYBl7nirQ&s=10', alt: 'Himalayan mountain slopes surrounding a monastery trail' },
+        { src: 'https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=1200&q=90', alt: 'Sunlight over a forested mountain landscape' },
+        { src: 'https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1200&q=90', alt: 'A mountain valley under a clear sky' }
+      ]
+    },
+    {
+      name: 'Ella Rock & Tea Country Walk', region: 'Ella Highlands', country: 'Sri Lanka', category: 'Exploration Adventures', difficulty: 'Moderate',
+      altitude: 'About 1,041 m', duration: '4 days', bestSeason: 'December–March', price: 21999,
+      brief: 'Follow a local trail through tea country and forest to the Ella Rock viewpoint, with wide views across Sri Lanka’s central highlands on clear days. The experience pairs a rewarding day walk with time to explore the region’s railway heritage and nearby countryside.\n\nTrail conditions and weather can vary, and route-finding is not always straightforward. Check local advice before setting out and consider walking with a registered local guide.',
+      history: 'Ella sits in Sri Lanka’s central highlands, a region shaped by tea cultivation, rail connections and the communities who live among the surrounding plantations. The area’s hill-country landscapes are part of the island’s broader cultural and agricultural heritage.',
+      travelPlanning: {
+        baseCamp: 'Ella town, within reach of the trail and local guesthouses.',
+        howToReach: { airport: 'Bandaranaike International Airport near Colombo, followed by a road or rail journey into the hill country.', railwayStation: 'Ella Railway Station is on Sri Lanka’s scenic hill-country rail line.', roadRoute: 'Road transfers connect Ella with Badulla, Nuwara Eliya and other central highland towns.' },
+        permitsAndFitness: 'Confirm current trail access, weather and local guidance before departure. The walk includes uneven ground and uphill sections; wear suitable shoes, carry water and avoid walking alone in poor visibility.',
+        packingEssentials: ['Comfortable walking shoes with grip', 'Light rain jacket and a warm layer', 'Water, sun protection and insect repellent', 'Passport copy and personal medication']
+      },
+      gallery: [
+        { src: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1600&q=90', alt: 'Sunrise across green highland hills' },
+        { src: 'https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1200&q=90', alt: 'Rolling countryside in soft morning light' },
+        { src: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1200&q=90', alt: 'A calm mountain lake among green hills' }
+      ]
     }
   ];
 
   readonly regions = [...new Set(this.places.map((place) => place.region))].sort();
   readonly categories = [...new Set(this.places.map((place) => place.category))].sort();
 
+  setDestinationScope(scope: 'All' | 'India' | 'International'): void {
+    this.destinationScope = scope;
+    this.location = 'All';
+  }
+
   filteredPlaces(): AdventurePlace[] {
     return this.places.filter((place) =>
+      (this.destinationScope === 'All' || (this.destinationScope === 'India' ? (place.country || 'India') === 'India' : (place.country || 'India') !== 'India')) &&
       (this.location === 'All' || place.region === this.location) &&
       (this.category === 'All' || place.category === this.category) &&
       (this.difficulty === 'All' || place.difficulty === this.difficulty) &&

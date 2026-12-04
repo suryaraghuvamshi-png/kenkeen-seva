@@ -1,18 +1,23 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   template: `
-    <section class="service-hero"><div class="container parcel-hero-inner"><div><span class="eyebrow">A LITTLE CLOSER, A LITTLE FASTER</span><h1>Send with <span class="gold-text">Confidence.</span></h1><p>Whether it's an important document, a personal package, or a business shipment, we make sending parcels simple, safe, and convenient. Enjoy doorstep pickup, careful packaging, secure transportation, real-time tracking, and reliable delivery services. From local deliveries to long-distance shipping, our solutions are designed to meet every need and budget. We ensure your packages reach their destination on time, giving you complete peace of mind with every delivery.</p></div><img class="parcel-hero-image" src="/assets/parcel-hero.png" alt="Courier handing a parcel to a customer" loading="lazy"></div></section>
+    <section class="service-hero"><div class="container parcel-hero-inner"><div><span class="eyebrow">A LITTLE CLOSER, A LITTLE FASTER</span><h1>Send with <span class="gold-text">Confidence.</span></h1><p>Arrange an eligible parcel pickup, get a demo price estimate and follow sample order milestones. Review accepted item categories, prepare secure packaging and provide clear pickup and delivery details before continuing to checkout.</p></div><img class="parcel-hero-image" src="/assets/parcel-hero.png" alt="Courier handing a parcel to a customer" loading="lazy"></div></section>
     <section class="division-overview"><div class="container">
       <article class="definition-card card"><span class="eyebrow">WHAT IS PARCEL COURIER?</span><h2>A careful handoff, door to door.</h2><p>Parcel courier is a pickup and delivery service for sending eligible items between addresses, with clear handling choices and updates from collection through delivery.</p></article>
       <div class="division-gallery" aria-label="Parcel courier photo gallery"><figure *ngFor="let photo of gallery"><img [src]="photo.src" [alt]="photo.alt" loading="lazy"><figcaption>{{ photo.caption }}</figcaption></figure></div>
       <!-- <section class="tier-section" aria-labelledby="parcel-tiers"><div class="tier-heading"><span class="eyebrow">PICK THE RIGHT LEVEL OF CARE</span><h2 id="parcel-tiers" class="section-title">Hospitality &amp; facilities</h2><p>Compare pickup convenience, handling and delivery support.</p></div><div class="tier-grid"><article class="tier-card card" *ngFor="let tier of hospitalityTiers"><span class="tier-level">{{ tier.level }}</span><h3>{{ tier.name }}</h3><dl><div><dt>Pickup</dt><dd>{{ tier.pickup }}</dd></div><div><dt>Handling &amp; speed</dt><dd>{{ tier.handling }}</dd></div><div><dt>Updates &amp; support</dt><dd>{{ tier.support }}</dd></div></dl></article></div></section> -->
     </div></section>
+    <section class="container division-paths parcel-paths" aria-label="Parcel delivery guides">
+      <a routerLink="/parcel/delivery-options"><span>PICKUP &amp; DELIVERY</span><strong>Check delivery options and prepare a request.</strong><b aria-hidden="true">→</b></a>
+      <a routerLink="/parcel/packaging"><span>PACKING &amp; ACCEPTANCE</span><strong>Pack safely and review restricted items.</strong><b aria-hidden="true">→</b></a>
+    </section>
     <section class="page-section"><div class="container parcel-layout">
       <div class="quote-card card"><span class="eyebrow">YOUR DELIVERY, YOUR WAY</span><h2 class="section-title">Get an instant estimate</h2><p class="muted">Tell us a little about your parcel. No surprises, just a clear price.</p>
         <button class="estimate-toggle" type="button" [attr.aria-expanded]="formOpen()" aria-controls="parcel-estimate-form" (click)="formOpen.set(!formOpen())"><span>{{ formOpen() ? 'Close estimate form' : 'Get a parcel estimate' }}</span><span aria-hidden="true">{{ formOpen() ? '−' : '+' }}</span></button>
