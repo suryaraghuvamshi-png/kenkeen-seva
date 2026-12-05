@@ -25,9 +25,12 @@ import { KenkeenPlatformService } from './kenkeen-platform.service';
         <nav id="main-navigation" class="nav-links" [class.open]="menuOpen()">
           <a routerLink="/" routerLinkActive="active" (click)="menuOpen.set(false)">Home</a>
           <a routerLink="/adventure" routerLinkActive="active" (click)="menuOpen.set(false)">Adventure</a>
-          <a routerLink="/travel" routerLinkActive="active" (click)="menuOpen.set(false)">Travel</a>
-          <a routerLink="/parcel" routerLinkActive="active" (click)="menuOpen.set(false)">Parcel</a>
-          <a routerLink="/food" routerLinkActive="active" (click)="menuOpen.set(false)">Food</a>
+          <a routerLink="/travel" routerLinkActive="active" (click)="menuOpen.set(false)">Tours &amp; Travels</a>
+          <a routerLink="/parcel" routerLinkActive="active" (click)="menuOpen.set(false)">Parcel &amp; Courier</a>
+          <a routerLink="/food" routerLinkActive="active" (click)="menuOpen.set(false)">Food Delivery</a>
+          <a routerLink="/" fragment="about" (click)="menuOpen.set(false)">About Us</a>
+          <a routerLink="/" fragment="contact" (click)="menuOpen.set(false)">Contact Us</a>
+          <a class="explore-nav" routerLink="/" fragment="services" (click)="menuOpen.set(false)">Explore Services</a>
           <a routerLink="/reviews" routerLinkActive="active" (click)="menuOpen.set(false)">Reviews</a>
           <a class="bookings-link" routerLink="/orders" (click)="menuOpen.set(false)">My Bookings <span *ngIf="platform.orderCount()">{{ platform.orderCount() }}</span></a>
           <a class="account-link" routerLink="/account" (click)="menuOpen.set(false)">{{ platform.currentUser()?.name || 'Log in / Sign up' }}</a>
@@ -43,9 +46,11 @@ import { KenkeenPlatformService } from './kenkeen-platform.service';
     .brand-mark { width: 48px; height: 48px; flex: 0 0 48px; object-fit: contain; }
     .brand strong { display: block; font: 700 15px/1.1 var(--serif); letter-spacing: .04em; }
     .brand small { display: block; margin-top: 4px; font-size: 8px; font-weight: 700; letter-spacing: .16em; }
-    .nav-links { display: flex; align-items: center; gap: clamp(14px, 2.2vw, 29px); }
-    .nav-links a { color: #536071; font-size: 12px; font-weight: 700; transition: color .2s; }
+    .nav-links { display: flex; align-items: center; gap: clamp(8px, 1.15vw, 15px); }
+    .nav-links a { color: #536071; font-size: 10px; font-weight: 700; white-space: nowrap; transition: color .2s; }
     .nav-links a:hover, .nav-links .active { color: #a98719; }
+    .nav-links .explore-nav { border-radius: 5px; background: var(--navy); padding: 11px 12px; color: #fff; }
+    .nav-links .explore-nav:hover { background: #1b3c5a; color: #fff; }
     .nav-links .bookings-link { color: var(--navy); }
     .bookings-link span { display: inline-grid; place-items: center; min-width: 17px; height: 17px; margin-left: 3px; border-radius: 50%; background: var(--gold); color: var(--navy); font-size: 10px; }
     .nav-controls { display: flex; align-items: center; gap: 12px; }
@@ -57,13 +62,14 @@ import { KenkeenPlatformService } from './kenkeen-platform.service';
     .launch-strip { display: flex; min-height: 30px; align-items: center; justify-content: center; gap: 9px; background: var(--navy); color: #e4e9ef; font-size: 10px; letter-spacing: .04em; }
     .launch-strip span:first-child { color: var(--gold); }
     .strip-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--gold); }
-    @media (max-width: 850px) {
+    @media (max-width: 1050px) {
       .nav-inner { min-height: 70px; flex-wrap: wrap; gap: 8px; padding-top: 8px; padding-bottom: 8px; }
       .nav-controls { margin-left: auto; gap: 4px; }
       .menu-toggle { display: inline-flex; }
       .nav-links { display: none; flex: 1 0 100%; align-items: stretch; flex-direction: column; gap: 0; border-top: 1px solid #eef0f3; padding: 6px 0; }
       .nav-links.open { display: flex; }
       .nav-links a { min-height: 44px; display: flex; align-items: center; border-radius: 4px; padding: 0 10px; font-size: 14px; }
+      .nav-links .explore-nav { justify-content: center; margin: 7px 10px; }
     }
     @media (max-width: 450px) {
       .brand { gap: 6px; min-width: 0; }

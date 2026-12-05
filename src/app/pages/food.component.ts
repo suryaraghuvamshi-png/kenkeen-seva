@@ -1,11 +1,89 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, Injectable, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
 
-interface MenuItem { name: string; description: string; price: number; veg: boolean; }
-interface Restaurant { name: string; cuisine: string; rating: number; eta: string; fee: number; image: string; popular: string[]; menu: MenuItem[]; }
+export interface FoodMenuItem { name: string; description: string; price: number; veg: boolean; }
+export interface FoodRestaurant { name: string; cuisine: string; rating: number; eta: string; fee: number; image: string; popular: string[]; menu: FoodMenuItem[]; }
+export interface FoodCategory { name: string; slug: string; description: string; image: string; imageAlt: string; terms: string[]; }
+
+export function foodSlug(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+export const FOOD_CATEGORIES: FoodCategory[] = [
+  { name: 'South Indian', slug: 'south-indian', description: 'Crisp dosas, soft idlis and comforting meals rooted in southern kitchens.', image: 'https://images.unsplash.com/photo-1630383249896-424e482df921?auto=format&fit=crop&w=800&q=85', imageAlt: 'Golden dosa served with chutney', terms: ['south indian', 'karnataka', 'kerala', 'mangalorean'] },
+  { name: 'North Indian', slug: 'north-indian', description: 'Slow-cooked curries, tandoor favourites and generous breads for sharing.', image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=800&q=85', imageAlt: 'North Indian curry and accompaniments', terms: ['north indian', 'mughlai', 'punjabi', 'rajasthani', 'gujarati', 'tandoor'] },
+  { name: 'Biryani', slug: 'biryani', description: 'Fragrant rice layered with aromatic spices and vegetables or tender meat.', image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=800&q=85', imageAlt: 'Aromatic biryani with herbs', terms: ['biryani'] },
+  { name: 'Street Food', slug: 'street-food', description: 'Bright, tangy snacks and chaat-inspired bites made for a quick craving.', image: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=85', imageAlt: 'Crisp Indian street food snacks', terms: ['street food', 'chaat', 'snacks'] },
+  { name: 'Seafood', slug: 'seafood', description: 'Coastal flavours, fresh spices and seafood classics from the shore.', image: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=800&q=85', imageAlt: 'A richly spiced coastal seafood meal', terms: ['seafood', 'mangalorean'] },
+  { name: 'Chinese', slug: 'chinese', description: 'Wok-tossed noodles, dumplings and savoury dishes with bold, lively flavour.', image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=800&q=85', imageAlt: 'A bowl of noodles ready to serve', terms: ['chinese'] },
+  { name: 'Italian', slug: 'italian', description: 'Wood-fired pizzas, pasta and familiar Italian comfort food.', image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=85', imageAlt: 'Freshly baked Italian pizza', terms: ['italian', 'pizza'] },
+  { name: 'Asian', slug: 'asian', description: 'Explore ramen, sushi and Southeast Asian favourites with fresh ingredients.', image: 'https://images.unsplash.com/photo-1557872943-16a5ac26437e?auto=format&fit=crop&w=800&q=85', imageAlt: 'A steaming bowl of ramen', terms: ['asian', 'japanese', 'thai', 'chinese'] },
+  { name: 'Mexican', slug: 'mexican', description: 'Colourful tacos, bowls and layered flavours with a little kick.', image: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=800&q=85', imageAlt: 'Freshly prepared tacos with colourful toppings', terms: ['mexican', 'tex-mex'] },
+  { name: 'Lebanese', slug: 'lebanese', description: 'Grilled wraps, mezze and herb-rich dishes inspired by Levantine tables.', image: 'https://images.unsplash.com/photo-1529006557810-274b9b2fc783?auto=format&fit=crop&w=800&q=85', imageAlt: 'A freshly rolled shawarma wrap', terms: ['lebanese', 'arabian'] },
+  { name: 'Fast Food', slug: 'fast-food', description: 'Burgers, fries and easy favourites for a satisfying, casual meal.', image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=85', imageAlt: 'A stacked burger with fresh toppings', terms: ['fast food', 'american', 'burger'] },
+  { name: 'Healthy', slug: 'healthy', description: 'Fresh bowls, crisp greens and balanced dishes for lighter eating.', image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=85', imageAlt: 'A fresh salad bowl with colourful vegetables', terms: ['healthy', 'salads'] },
+  { name: 'Cafe', slug: 'cafe', description: 'Coffee-break treats, toast and relaxed cafe-style plates.', image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=85', imageAlt: 'A warm cafe meal served on a wooden table', terms: ['cafe', 'continental'] },
+  { name: 'Desserts', slug: 'desserts', description: 'Waffles, gelato and sweet finishes for a little everyday celebration.', image: 'https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=800&q=85', imageAlt: 'Freshly glazed pastries and desserts', terms: ['desserts', 'ice cream'] },
+  { name: 'Beverages', slug: 'beverages', description: 'Chai, coolers and comforting sips to go with your meal.', image: 'https://images.unsplash.com/photo-1571934811356-5cc061b6821f?auto=format&fit=crop&w=800&q=85', imageAlt: 'A freshly brewed cup of tea', terms: ['beverages', 'drinks'] }
+];
+
+@Injectable({ providedIn: 'root' })
+export class FoodOrderingService {
+  readonly platform = inject(KenkeenPlatformService);
+  readonly cartItems = this.platform.cart;
+  readonly count = computed(() => this.cartItems().reduce((sum, item) => sum + item.quantity, 0));
+  readonly subtotal = computed(() => this.cartItems().reduce((sum, item) => sum + item.price * item.quantity, 0));
+  readonly deliveryFee = computed(() => this.cartItems()[0]?.deliveryFee ?? 0);
+  readonly taxes = computed(() => Math.round(this.subtotal() * 0.05));
+  readonly total = computed(() => this.subtotal() + this.deliveryFee() + this.taxes());
+
+  addItem(item: FoodMenuItem, restaurant: FoodRestaurant): boolean {
+    const restaurantSlug = foodSlug(restaurant.name);
+    if (this.cartItems().length && this.cartItems()[0].restaurantSlug !== restaurantSlug) return false;
+    const id = `${restaurantSlug}-${foodSlug(item.name)}`;
+    this.platform.updateFoodCart((items) => {
+      const current = items.find((entry) => entry.id === id);
+      return current
+        ? items.map((entry) => entry.id === id ? { ...entry, quantity: entry.quantity + 1 } : entry)
+        : [...items, {
+            id,
+            dishSlug: foodSlug(item.name),
+            name: item.name,
+            price: item.price,
+            quantity: 1,
+            restaurantSlug,
+            restaurantName: restaurant.name,
+            restaurantImage: restaurant.image,
+            deliveryFee: restaurant.fee
+          }];
+    });
+    return true;
+  }
+
+  changeQuantity(id: string, delta: number): void {
+    this.platform.updateFoodCart((items) => items.map((item) => item.id === id ? { ...item, quantity: item.quantity + delta } : item).filter((item) => item.quantity > 0));
+  }
+
+  removeItem(id: string): void {
+    this.platform.updateFoodCart((items) => items.filter((item) => item.id !== id));
+  }
+
+  clear(): void {
+    this.platform.setFoodCart([]);
+  }
+
+  checkout(recipient: string, phone: string, address: string): boolean {
+    const items = this.cartItems();
+    if (!items.length) return false;
+    const restaurant = items[0].restaurantName;
+    const detail = `${items.map((item) => `${item.quantity} × ${item.name}`).join(', ')} · ${restaurant} · ${recipient.trim()} · ${phone.trim()} · ${address.trim()} · ${this.platform.selectedCity()}`;
+    this.platform.startCheckout({ type: 'Food', title: `${restaurant} order`, detail, amount: this.total(), status: 'Order placed' });
+    return true;
+  }
+}
 
 @Component({
   standalone: true,
@@ -19,6 +97,7 @@ interface Restaurant { name: string; cuisine: string; rating: number; eta: strin
           <p>Enjoy delicious meals from your favourite restaurants, delivered fresh to your doorstep. Explore a variety of cuisines, discover new flavours, and experience convenient, quick, and reliable food delivery anytime you crave something special.</p>
           <div class="hero-actions">
             <a class="hero-cta" href="#restaurants">Explore the menu <span aria-hidden="true">↓</span></a>
+            <a class="hero-cart-link" routerLink="/food/categories">Browse categories <span aria-hidden="true">→</span></a>
             <span class="hero-location"><span aria-hidden="true">⌖</span> Browsing from {{ platform.selectedCity() }}</span>
           </div>
           <div class="food-promises" aria-label="Food selection highlights">
@@ -37,6 +116,19 @@ interface Restaurant { name: string; cuisine: string; rating: number; eta: strin
     <section class="division-overview"><div class="container">
       <article class="definition-card card"><span class="eyebrow">WHAT IS FOOD DELIVERY?</span><h2>Good meals, brought to you.</h2><p>Food delivery connects you with local restaurants so you can discover dishes, place an order and enjoy a prepared meal at home or work.</p></article>
       <div class="division-gallery" aria-label="Food delivery photo gallery"><figure *ngFor="let photo of gallery"><img [src]="photo.src" [alt]="photo.alt" loading="lazy"><figcaption>{{ photo.caption }}</figcaption></figure></div>
+      <nav class="food-service-nav" aria-label="Food ordering">
+        <a routerLink="/food/categories">Browse all categories <span aria-hidden="true">→</span></a>
+        <a routerLink="/food/cart">Your cart <b *ngIf="cartCount()">{{ cartCount() }}</b></a>
+        <a routerLink="/food/orders">Your food orders</a>
+      </nav>
+      <section class="food-category-preview" aria-labelledby="food-category-title">
+        <div class="food-category-heading"><div><span class="eyebrow">PICK A CRAVING</span><h2 id="food-category-title">Something for every appetite.</h2></div><a routerLink="/food/categories">See all categories <span aria-hidden="true">→</span></a></div>
+        <div class="food-category-grid">
+          <a *ngFor="let category of categories.slice(0, 8)" class="food-category-card" [routerLink]="['/food/category', category.slug]">
+            <img [src]="category.image" [alt]="category.imageAlt" loading="lazy"><span>{{ category.name }}</span>
+          </a>
+        </div>
+      </section>
       <section class="india-table" aria-labelledby="india-table-heading">
         <div class="india-table-heading"><div><span class="eyebrow">A LITTLE TASTE OF INDIA</span><h2 id="india-table-heading">Every region brings its own favourite.</h2></div><p>Explore familiar dishes inspired by kitchens and food traditions across India.</p></div>
         <div class="region-grid">
@@ -49,29 +141,29 @@ interface Restaurant { name: string; cuisine: string; rating: number; eta: strin
       </section>
       <!-- <section class="tier-section" aria-labelledby="food-tiers"><div class="tier-heading"><span class="eyebrow">A SERVICE TO SUIT YOUR TABLE</span><h2 id="food-tiers" class="section-title">Hospitality &amp; facilities</h2><p>Compare the ingredients, presentation and delivery care of each tier.</p></div><div class="tier-grid"><article class="tier-card card" *ngFor="let tier of hospitalityTiers"><span class="tier-level">{{ tier.level }}</span><h3>{{ tier.name }}</h3><dl><div><dt>Meal selection</dt><dd>{{ tier.meal }}</dd></div><div><dt>Preparation &amp; packaging</dt><dd>{{ tier.preparation }}</dd></div><div><dt>Delivery &amp; support</dt><dd>{{ tier.support }}</dd></div></dl></article></div></section> -->
     </div></section>
-    <section class="container division-paths food-paths" aria-label="Food ordering guides">
+    <!-- <section class="container division-paths food-paths" aria-label="Food ordering guides">
       <a routerLink="/food/menus"><span>LOCAL MENUS</span><strong>Explore dishes, cuisines and dietary choices.</strong><b aria-hidden="true">→</b></a>
       <a routerLink="/food/delivery"><span>ORDER &amp; DELIVERY</span><strong>See how an order moves from menu to meal.</strong><b aria-hidden="true">→</b></a>
-    </section>
+    </section> -->
     <section class="page-section menu-section" id="restaurants"><div class="container">
       <div class="food-tools"><div class="menu-intro"><span class="eyebrow">GOOD THINGS NEAR YOU</span><h2 class="section-title">A table of favourites</h2><p class="muted"><span aria-hidden="true">⌖</span> {{ platform.selectedCity() }} <i></i> {{ filteredRestaurants().length }} sample menus to explore</p></div><div class="search-tools"><label class="search-field"><span aria-hidden="true">⌕</span><input class="control search-box" [(ngModel)]="searchText" placeholder="Search restaurants or dishes" aria-label="Search restaurants"></label><div class="diet-filter" role="group" aria-label="Dietary preference"><button *ngFor="let option of foodPreferences" [class.active]="foodPreference === option" (click)="foodPreference = option">{{ option === 'all' ? 'All' : option === 'veg' ? 'Veg' : 'Non-veg' }}</button></div><select class="control rating-filter" [(ngModel)]="minRating" aria-label="Filter by rating"><option [ngValue]="0">Any rating</option><option [ngValue]="4.5">4.5+ rating</option><option [ngValue]="4.7">4.7+ rating</option></select></div></div>
       <p class="listing-note"><span aria-hidden="true">ⓘ</span> Sample restaurant names, menus, ratings and delivery estimates are for preview only; live availability and prices may differ.</p>
       <div class="cuisines"><button *ngFor="let cuisine of cuisines" [class.active]="activeCuisine() === cuisine" (click)="activeCuisine.set(cuisine)">{{ cuisine }}</button></div>
       <div class="restaurant-grid">
         <article class="restaurant card" *ngFor="let restaurant of filteredRestaurants()">
-          <div class="restaurant-image" [style.background-image]="'url(' + restaurant.image + ')'"><span class="rating">★ {{ restaurant.rating }}</span></div>
-          <div class="restaurant-body"><div class="restaurant-title"><div><h3>{{ restaurant.name }}</h3><p>{{ restaurant.cuisine }}</p></div><span class="eta">{{ restaurant.eta }}</span></div><div class="dish-line"><span>Popular</span>{{ restaurant.popular.join(' · ') }}</div><div class="restaurant-bottom"><span>Delivery ₹{{ restaurant.fee }}</span><button class="btn btn-outline" (click)="openRestaurant(restaurant)">View menu</button></div></div>
+          <a class="restaurant-image" [routerLink]="['/food/restaurants', slug(restaurant.name)]" [attr.aria-label]="'View ' + restaurant.name + ' restaurant details'" [style.background-image]="'url(' + restaurant.image + ')'"><span class="rating">★ {{ restaurant.rating }}</span></a>
+          <div class="restaurant-body"><div class="restaurant-title"><div><h3><a [routerLink]="['/food/restaurants', slug(restaurant.name)]">{{ restaurant.name }}</a></h3><p>{{ restaurant.cuisine }}</p></div><span class="eta">{{ restaurant.eta }}</span></div><div class="dish-line"><span>Popular</span>{{ restaurant.popular.join(' · ') }}</div><div class="restaurant-bottom"><span>Delivery ₹{{ restaurant.fee }}</span><button class="btn btn-outline" (click)="openRestaurant(restaurant)">Quick menu</button></div></div>
         </article>
         <p class="empty" *ngIf="filteredRestaurants().length === 0">No matches just yet. Try another dish or cuisine.</p>
       </div>
     </div></section>
     <div class="overlay" *ngIf="selectedRestaurant() as restaurant" (click)="selectedRestaurant.set(null)"><section class="menu-modal card" role="dialog" aria-modal="true" [attr.aria-label]="restaurant.name + ' menu'" (click)="$event.stopPropagation()">
       <button class="close" (click)="selectedRestaurant.set(null)" aria-label="Close">×</button><div class="menu-head" [style.background-image]="'linear-gradient(90deg,#0a192fcc,#0a192f50),url(' + restaurant.image + ')'"><span class="eyebrow">KENKEEN TABLE</span><h2>{{ restaurant.name }}</h2><p>★ {{ restaurant.rating }} · {{ restaurant.cuisine }} · {{ restaurant.eta }}</p></div>
-      <div class="menu-items"><article *ngFor="let item of restaurant.menu" class="menu-item"><div><span class="food-dot" [class.nonveg]="!item.veg"></span><b>{{ item.name }}</b><p>{{ item.description }}</p><strong>₹{{ item.price }}</strong></div><button (click)="addToCart(item)">Add <span>+</span></button></article></div>
-      <div class="cart-bar" *ngIf="cartItems().length"><span>{{ cartCount() }} item(s) · ₹{{ subtotal() }}</span><button class="btn btn-gold" (click)="placeFoodOrder(restaurant)">Place order →</button></div>
+      <div class="menu-items"><article *ngFor="let item of restaurant.menu" class="menu-item"><div><span class="food-dot" [class.nonveg]="!item.veg"></span><a class="menu-item-link" [routerLink]="['/food/dishes', slug(restaurant.name), slug(item.name)]" (click)="selectedRestaurant.set(null)"><b>{{ item.name }}</b></a><p>{{ item.description }}</p><strong>₹{{ item.price }}</strong></div><button (click)="addToCart(item, restaurant)">Add <span>+</span></button></article></div>
+      <div class="cart-bar" *ngIf="cartItems().length"><span>{{ cartCount() }} item(s) · ₹{{ subtotal() }}</span><button class="btn btn-gold" (click)="placeFoodOrder(restaurant)">Review cart →</button></div>
     </section></div>
-    <button class="floating-cart" *ngIf="cartCount() && !selectedRestaurant()" (click)="cartOpen.set(true)">🛍 {{ cartCount() }} items · ₹{{ subtotal() }}</button>
-    <div class="overlay" *ngIf="cartOpen()" (click)="cartOpen.set(false)"><aside class="cart-drawer card" (click)="$event.stopPropagation()"><button class="close" (click)="cartOpen.set(false)">×</button><span class="eyebrow">YOUR ORDER</span><h2>Your Kenkeen cart</h2><p class="muted">A little happiness is on its way.</p><div class="cart-line" *ngFor="let item of cartItems()"><div><b>{{ item.name }}</b><small>₹{{ item.price }} each</small></div><div class="quantity"><button (click)="changeQuantity(item.name,-1)">−</button>{{ item.quantity }}<button (click)="changeQuantity(item.name,1)">+</button></div></div><div class="bill"><div><span>Subtotal</span><b>₹{{ subtotal() }}</b></div><div><span>Delivery fee</span><b>₹{{ deliveryFee() }}</b></div><div><span>Taxes & packaging</span><b>₹{{ taxes() }}</b></div><div class="bill-total"><span>Total</span><b>₹{{ cartTotal() }}</b></div></div><button class="btn btn-gold checkout" (click)="checkout()">Place order · ₹{{ cartTotal() }}</button></aside></div>
+    <a class="floating-cart" *ngIf="cartCount() && !selectedRestaurant()" routerLink="/food/cart">Cart · {{ cartCount() }} items · ₹{{ subtotal() }}</a>
+    <div class="overlay" *ngIf="cartOpen()" (click)="cartOpen.set(false)"><aside class="cart-drawer card" (click)="$event.stopPropagation()"><button class="close" (click)="cartOpen.set(false)" aria-label="Close cart">×</button><span class="eyebrow">YOUR ORDER</span><h2>Your Kenkeen cart</h2><p class="muted">From {{ cartItems().length ? cartItems()[0].restaurantName : 'your chosen restaurant' }} · A little happiness is on its way.</p><div class="cart-line" *ngFor="let item of cartItems()"><div><b>{{ item.name }}</b><small>₹{{ item.price }} each</small></div><div class="quantity"><button (click)="changeQuantity(item.id,-1)" [attr.aria-label]="'Remove one ' + item.name">−</button>{{ item.quantity }}<button (click)="changeQuantity(item.id,1)" [attr.aria-label]="'Add one ' + item.name">+</button></div></div><div class="bill"><div><span>Subtotal</span><b>₹{{ subtotal() }}</b></div><div><span>Delivery fee</span><b>₹{{ deliveryFee() }}</b></div><div><span>Sample taxes &amp; packaging</span><b>₹{{ taxes() }}</b></div><div class="bill-total"><span>Total</span><b>₹{{ cartTotal() }}</b></div></div><a class="cart-page-link" routerLink="/food/cart" (click)="cartOpen.set(false)">Review cart &amp; delivery details · ₹{{ cartTotal() }}</a></aside></div>
     <div class="toast" *ngIf="notice()">{{ notice() }}</div>
   `,
   styles: [`
@@ -136,8 +228,10 @@ interface Restaurant { name: string; cuisine: string; rating: number; eta: strin
 })
 export class FoodComponent {
   readonly platform = inject(KenkeenPlatformService);
+  readonly ordering = inject(FoodOrderingService);
+  readonly categories = FOOD_CATEGORIES;
   readonly activeCuisine = signal('All');
-  readonly selectedRestaurant = signal<Restaurant | null>(null);
+  readonly selectedRestaurant = signal<FoodRestaurant | null>(null);
   readonly cartOpen = signal(false);
   foodPreference: 'all' | 'veg' | 'nonveg' = 'all';
   searchText = '';
@@ -189,7 +283,7 @@ export class FoodComponent {
   //   { name: 'Saffron Table', cuisine: 'North Indian · Mughlai', rating: 4.9, eta: '35–40 min', fee: 29, image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=900&q=85', popular: ['Dal makhani', 'Butter chicken'], menu: [{ name: 'Dal makhani', description: 'Slow simmered overnight · cream', price: 260, veg: true }, { name: 'Butter chicken', description: 'Tandoor roasted · rich makhani sauce', price: 345, veg: false }, { name: 'Garlic naan', description: 'Tandoor baked · garlic butter', price: 75, veg: true }] },
   //   { name: 'Sugar & Soul', cuisine: 'Desserts · Cafe', rating: 4.7, eta: '20–25 min', fee: 25, image: 'https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=900&q=85', popular: ['Cheesecake', 'Brownies'], menu: [{ name: 'Baked cheesecake', description: 'New York style · berry compote', price: 220, veg: true }, { name: 'Double chocolate brownie', description: 'Fudgy centre · walnut · sea salt', price: 160, veg: true }, { name: 'Tiramisu cup', description: 'Espresso · mascarpone · cocoa', price: 195, veg: true }] }
   // ];
-  readonly restaurants: Restaurant[] = [
+  static readonly restaurantData: FoodRestaurant[] = [
   {
     name: 'Namma Oota',
     cuisine: 'South Indian · Karnataka',
@@ -486,36 +580,33 @@ export class FoodComponent {
   }
 ];
 
-  readonly cartItems = this.platform.cart;
-  readonly cartCount = computed(() => this.cartItems().reduce((sum, item) => sum + item.quantity, 0));
-  readonly subtotal = computed(() => this.cartItems().reduce((sum, item) => sum + item.price * item.quantity, 0));
-  readonly deliveryFee = computed(() => this.cartCount() ? 29 : 0);
-  readonly taxes = computed(() => Math.round(this.subtotal() * 0.05));
-  readonly cartTotal = computed(() => this.subtotal() + this.deliveryFee() + this.taxes());
+  readonly restaurants = FoodComponent.restaurantData;
+  readonly cartItems = this.ordering.cartItems;
+  readonly cartCount = this.ordering.count;
+  readonly subtotal = this.ordering.subtotal;
+  readonly deliveryFee = this.ordering.deliveryFee;
+  readonly taxes = this.ordering.taxes;
+  readonly cartTotal = this.ordering.total;
 
-  filteredRestaurants(): Restaurant[] {
+  filteredRestaurants(): FoodRestaurant[] {
     const term = this.searchText.toLowerCase().trim();
     return this.restaurants.filter((restaurant) => (this.activeCuisine() === 'All' || restaurant.cuisine.toLowerCase().includes(this.activeCuisine().toLowerCase())) &&
       restaurant.rating >= Number(this.minRating) && (!term || `${restaurant.name} ${restaurant.cuisine} ${restaurant.popular.join(' ')} ${restaurant.menu.map((item) => item.name).join(' ')}`.toLowerCase().includes(term)) &&
       (this.foodPreference === 'all' || restaurant.menu.some((item) => this.foodPreference === 'veg' ? item.veg : !item.veg)));
   }
-  openRestaurant(restaurant: Restaurant): void { this.selectedRestaurant.set(restaurant); }
-  addToCart(item: MenuItem): void {
-    this.platform.cart.update((items) => {
-      const current = items.find((entry) => entry.name === item.name);
-      return current ? items.map((entry) => entry.name === item.name ? { ...entry, quantity: entry.quantity + 1 } : entry) : [...items, { name: item.name, quantity: 1, price: item.price }];
-    });
+  openRestaurant(restaurant: FoodRestaurant): void { this.selectedRestaurant.set(restaurant); }
+  slug(value: string): string { return foodSlug(value); }
+  addToCart(item: FoodMenuItem, restaurant: FoodRestaurant): void {
+    if (!this.ordering.addItem(item, restaurant)) {
+      this.notice.set(`Your cart has items from ${this.cartItems()[0].restaurantName}. Finish or clear that order before choosing another restaurant.`);
+      window.setTimeout(() => this.notice.set(''), 3500);
+      return;
+    }
+    this.notice.set(`${item.name} added to your cart.`);
+    window.setTimeout(() => this.notice.set(''), 2000);
   }
-  changeQuantity(name: string, delta: number): void {
-    this.platform.cart.update((items) => items.map((item) => item.name === name ? { ...item, quantity: item.quantity + delta } : item).filter((item) => item.quantity > 0));
+  changeQuantity(id: string, delta: number): void {
+    this.ordering.changeQuantity(id, delta);
   }
-  placeFoodOrder(restaurant: Restaurant): void { this.selectedRestaurant.set(null); this.cartOpen.set(true); this.notice.set(`${restaurant.name} added to your order.`); setTimeout(() => this.notice.set(''), 2500); }
-  checkout(): void {
-    if (!this.cartItems().length) return;
-    const items = this.cartItems().map((item) => `${item.quantity} × ${item.name}`).join(', ');
-    this.platform.startCheckout({ type: 'Food', title: 'Your Kenkeen meal', detail: `${items} · delivery to ${this.platform.selectedCity()}`, amount: this.cartTotal(), status: 'Order placed' });
-    this.cartOpen.set(false);
-    this.notice.set('Continue to checkout to place your order.');
-    setTimeout(() => this.notice.set(''), 3500);
-  }
+  placeFoodOrder(restaurant: FoodRestaurant): void { this.selectedRestaurant.set(null); this.cartOpen.set(true); this.notice.set(`${restaurant.name} cart ready to review.`); window.setTimeout(() => this.notice.set(''), 2500); }
 }

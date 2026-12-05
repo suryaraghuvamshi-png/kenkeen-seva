@@ -1,10 +1,24 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Injectable, Input, ViewEncapsulation, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, NgForm } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet, Routes } from '@angular/router';
+import { combineLatest, filter } from 'rxjs';
 import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
 
-interface AdventurePlace {
+/*
+ * Adventures — single-file version.
+ * Sections: models · data · store · styles · trip card · shell · pages · routes.
+ *
+ * Mount in your app routes (declare existing treks / water-wildlife routes before it):
+ *   { path: 'adventure', loadChildren: () => ADVENTURE_ROUTES }
+ */
+
+
+// ============================================================
+// MODELS
+// ============================================================
+export interface AdventurePlace {
   name: string;
   region: string;
   country?: string;
@@ -33,7 +47,7 @@ interface AdventurePlace {
   gallery: { src: string; alt: string }[];
 }
 
-interface AdventureBooking {
+export interface AdventureBooking {
   id: string;
   place: string;
   date: string;
@@ -44,7 +58,7 @@ interface AdventureBooking {
   total: number;
 }
 
-interface AdventureReview {
+export interface AdventureReview {
   adventure: string;
   rating: number;
   name: string;
@@ -53,468 +67,19 @@ interface AdventureReview {
   createdAt: string;
 }
 
-@Component({
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
-  template: `
-    <div class="adventure-page">
-    <section class="service-hero adventure-hero">
-      <div class="container">
-        <span class="eyebrow">GO BEYOND THE EVERYDAY</span>
-        <h1>Explore the <span class="gold-text">Extraordinary.</span></h1>
-        <p>Browse guided treks, water activities, wildlife walks and curated destinations. Review difficulty, season, planning notes and sample prices before sending a trip request to demo checkout.</p>
-      </div>
-    </section>
+export type DetailTab = 'overview' | 'plan' | 'reviews';
 
-    <section class="division-overview">
-      <div class="container">
-        <article class="definition-card card">
-          <span class="eyebrow">WHAT IS AN ADVENTURE TOUR?</span>
-          <h2>Go further, with a plan.</h2>
-          <p>An adventure tour pairs active exploration with local knowledge and thoughtful safety planning, so you can focus on the landscapes, people and stories along the way.</p>
-        </article>
-        <div class="division-gallery" aria-label="Adventure inspiration gallery">
-          <figure *ngFor="let photo of inspirationGallery">
-            <img [src]="photo.src" [alt]="photo.alt" loading="lazy">
-            <figcaption>{{ photo.caption }}</figcaption>
-          </figure>
-        </div>
-      </div>
-    </section>
+export type DestinationScope = 'All' | 'India' | 'International';
 
-    <section class="category-section">
-      <div class="container">
-        <div class="section-heading">
-          <div><span class="eyebrow">CHOOSE YOUR KIND OF THRILL</span><h2 class="section-title">Seven ways to seek adventure</h2></div>
-          <p>From mountain trails to river rapids, find an experience that matches your curiosity and comfort level.</p>
-        </div>
-        <div class="category-grid">
-          <article class="category-card" *ngFor="let way of adventureWays">
-            <span class="category-icon">{{ way.icon }}</span>
-            <h3>{{ way.name }}</h3>
-            <p>{{ way.activities }}</p>
-          </article>
-        </div>
-        <nav class="division-paths" aria-label="Adventure guides">
-          <a routerLink="/adventure/treks"><span>GUIDED TREKS</span><strong>Choose a trail and plan a guided hike.</strong><b aria-hidden="true">→</b></a>
-          <a routerLink="/adventure/water-wildlife"><span>WATER &amp; WILDLIFE</span><strong>Explore responsible outdoor experiences.</strong><b aria-hidden="true">→</b></a>
-        </nav>
-      </div>
-    </section>
+export function slugify(name: string): string {
+  return name.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
 
-    <section class="page-section destinations">
-      <div class="container">
-        <div class="section-heading">
-          <div><span class="eyebrow">CURATED FOR YOU</span><h2 class="section-title">Find your next story</h2></div>
-          <p>Every destination includes the details you need to plan with confidence, from local context to what to pack.</p>
-        </div>
-        <div class="destination-scope" role="group" aria-label="Choose destination scope">
-          <button *ngFor="let scope of destinationScopes" type="button" [class.active]="destinationScope === scope.value" [attr.aria-pressed]="destinationScope === scope.value" (click)="setDestinationScope(scope.value)">{{ scope.label }}</button>
-        </div>
-        <p class="catalog-note">State filters explore destinations across India; international guides feature Nepal, Bhutan and Sri Lanka. Trip prices and entry rules are previews—confirm current details with official sources before travel.</p>
-        <div class="filters">
-          <select class="control" aria-label="Filter by region" [(ngModel)]="location">
-            <option value="All">All states / destinations</option>
-            <option *ngFor="let region of regions" [value]="region">{{ region }}</option>
-          </select>
-          <select class="control" aria-label="Filter by adventure category" [(ngModel)]="category">
-            <option value="All">All adventures</option>
-            <option *ngFor="let item of categories" [value]="item">{{ item }}</option>
-          </select>
-          <select class="control" aria-label="Filter by difficulty" [(ngModel)]="difficulty">
-            <option value="All">All levels</option><option>Easy</option><option>Moderate</option><option>Challenging</option>
-          </select>
-          <select class="control" aria-label="Filter by duration" [(ngModel)]="duration">
-            <option value="Any">Any duration</option><option value="short">1–2 days</option><option value="long">3+ days</option>
-          </select>
-          <select class="control" aria-label="Filter by budget" [(ngModel)]="budget">
-            <option value="Any">Any budget</option><option value="under">Under ₹5,000</option><option value="over">₹5,000+</option>
-          </select>
-          <select class="control" aria-label="Filter by fitness level" [(ngModel)]="fitness">
-            <option value="Any">Any fitness level</option><option>Low</option><option>Moderate</option><option>High</option>
-          </select>
-        </div>
 
-        <div class="tour-grid">
-          <article class="tour card" *ngFor="let place of filteredPlaces()">
-            <div class="tour-image-wrap">
-              <img class="tour-image" [src]="place.gallery[0].src" [alt]="place.gallery[0].alt" loading="lazy">
-              <button class="wishlist-button" type="button" [class.saved]="isWishlisted(place)" (click)="toggleWishlist(place)" [attr.aria-label]="(isWishlisted(place) ? 'Remove ' : 'Save ') + place.name">
-                {{ isWishlisted(place) ? '♥' : '♡' }}
-              </button>
-              <button class="share-button" type="button" (click)="shareAdventure(place)" [attr.aria-label]="'Share ' + place.name">↗</button>
-            </div>
-            <div class="tour-body">
-              <div class="tour-meta"><span class="destination-country">{{ place.country || 'India' }}</span><span>{{ place.region }}</span><span>·</span>{{ place.duration }}<span>·</span>{{ place.difficulty }}</div>
-              <h3>{{ place.name }}</h3>
-              <p>{{ place.brief.split('\\n\\n')[0] }}</p>
-              <div class="tour-tags"><span>{{ place.category }}</span><span>{{ place.bestSeason }}</span></div>
-              <div class="tour-facts"><span><b>Fitness</b> {{ fitnessLevel(place) }}</span><span><b>Guide</b> {{ guideInfo(place) }}</span></div>
-              <div class="tour-bottom">
-                <strong>₹{{ place.price | number }} <small>/ person</small></strong>
-                <button class="btn btn-gold explore-btn" type="button" (click)="openPlace(place)">Explore Details &amp; Book</button>
-              </div>
-            </div>
-          </article>
-          <p class="empty card" *ngIf="filteredPlaces().length === 0">No adventures match those filters. Try broadening your search.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="reviews-section">
-      <div class="container">
-        <div class="section-heading">
-          <div><span class="eyebrow">A LITTLE LOVE FROM THE TRAIL</span><h2 class="section-title">Traveler reviews</h2></div>
-        </div>
-        <div class="review-grid">
-          <article class="review-card card" *ngFor="let review of visibleReviews()">
-            <div class="review-top">
-              <span class="review-stars" role="img" [attr.aria-label]="review.rating + ' out of 5 stars'">{{ '★'.repeat(review.rating) }}{{ '☆'.repeat(5 - review.rating) }}</span>
-              <span class="review-sample">{{ review.createdAt ? 'Guest review' : 'Sample' }}</span>
-            </div>
-            <blockquote>“{{ review.comment }}”</blockquote>
-            <img class="review-photo" *ngIf="review.photo" [src]="review.photo" alt="Photo shared by an adventure guest">
-            <div class="review-author">
-              <strong>{{ review.adventure }}</strong>
-              <span>{{ review.name || 'Adventure guest' }}</span>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="safety-section">
-      <div class="container">
-        <div class="section-heading">
-          <div><span class="eyebrow">YOUR CONFIDENCE COMES FIRST</span><h2 class="section-title">Adventure, with safety built in</h2></div>
-          <p>Good preparation helps you enjoy the experience responsibly. Follow local guidance and check current conditions before setting out.</p>
-        </div>
-        <div class="safety-grid">
-          <article *ngFor="let point of safetyPoints">
-            <span>{{ point.number }}</span><h3>{{ point.title }}</h3><p>{{ point.description }}</p>
-          </article>
-        </div>
-        <div class="safety-note"><strong>Travel thoughtfully:</strong> Share relevant health information with your guide, use the recommended equipment and never attempt an activity beyond your ability or the conditions.</div>
-      </div>
-    </section>
-
-    <div class="overlay" *ngIf="selectedPlace() as place" (click)="closePlace()">
-      <section class="detail-modal card" role="dialog" aria-modal="true" [attr.aria-label]="place.name" (click)="$event.stopPropagation()">
-        <button class="close" type="button" (click)="closePlace()" aria-label="Close destination details">×</button>
-        <div class="detail-heading">
-          <span class="eyebrow">{{ place.category }} · {{ place.region }}</span>
-          <h2>{{ place.name }}</h2>
-        </div>
-        <div class="gallery">
-          <img class="gallery-main" [src]="place.gallery[activeImage()].src" [alt]="place.gallery[activeImage()].alt">
-          <div class="gallery-thumbnails" aria-label="Destination photo gallery">
-            <button type="button" *ngFor="let photo of place.gallery; let i = index" [class.active]="activeImage() === i" (click)="activeImage.set(i)" [attr.aria-label]="'Show photo ' + (i + 1) + ' of ' + place.name">
-              <img [src]="photo.src" [alt]="photo.alt" loading="lazy">
-            </button>
-          </div>
-        </div>
-
-        <div class="detail-layout">
-          <div class="place-information">
-            <div class="stats">
-              <div><span>Altitude</span><strong>{{ place.altitude }}</strong></div>
-              <div><span>Duration</span><strong>{{ place.duration }}</strong></div>
-              <div><span>Difficulty</span><strong>{{ place.difficulty }}</strong></div>
-              <div><span>Best season</span><strong>{{ place.bestSeason }}</strong></div>
-            </div>
-            <section class="info-section">
-              <span class="eyebrow">THE EXPERIENCE</span><h3>What makes this place special</h3>
-              <p *ngFor="let paragraph of paragraphs(place.brief)">{{ paragraph }}</p>
-            </section>
-            <section class="history-section">
-              <span class="eyebrow">PLACE &amp; MEMORY</span><h3>History of the place</h3><p>{{ place.history }}</p>
-            </section>
-            <section class="planning-section">
-              <span class="eyebrow">BEFORE YOU GO</span><h3>Travel planning guide</h3>
-              <div class="planning-grid">
-                <article class="planning-card"><h4>Base camp</h4><p>{{ place.travelPlanning.baseCamp }}</p></article>
-                <article class="planning-card"><h4>Trip inclusions</h4><p><b>Guide:</b> {{ guideInfo(place) }}<br><b>Meals:</b> {{ mealInfo(place) }}</p></article>
-                <article class="planning-card"><h4>How to reach</h4>
-                  <ul><li><b>Nearest airport</b> {{ place.travelPlanning.howToReach.airport }}</li><li><b>Railway station</b> {{ place.travelPlanning.howToReach.railwayStation }}</li><li><b>By road</b> {{ place.travelPlanning.howToReach.roadRoute }}</li></ul>
-                </article>
-                <article class="planning-card"><h4>Permits &amp; fitness</h4><p>{{ place.travelPlanning.permitsAndFitness }}</p></article>
-                <article class="planning-card"><h4>Packing essentials</h4><ul><li *ngFor="let item of place.travelPlanning.packingEssentials">{{ item }}</li></ul></article>
-                <article class="planning-card safety-card"><h4>Safety & emergency</h4><p>Follow the guide’s briefing, activity rules and weather instructions. Emergency contact: <b>{{ place.emergencyContact || '112' }}</b></p></article>
-              </div>
-            </section>
-            <section class="review-entry">
-              <span class="eyebrow">SHARE YOUR EXPERIENCE</span>
-              <h3>Leave a guest review</h3>
-              <div class="rating-picker" role="group" aria-label="Choose review rating">
-                <button type="button" *ngFor="let rating of [1,2,3,4,5]" [class.active]="reviewRating >= rating" (click)="reviewRating = rating" [attr.aria-label]="rating + ' stars'">★</button>
-              </div>
-              <div class="review-form-grid">
-                <label class="field">Your name<input type="text" [(ngModel)]="reviewName" name="reviewName" maxlength="60" placeholder="Guest name"></label>
-                <div class="field"><span>Photo</span><label class="photo-upload"><input type="file" accept="image/*" (change)="onReviewPhotoSelected($event)" aria-label="Upload review photo"><span>{{ reviewPhoto() ? 'Photo selected' : 'Choose a photo' }}</span></label></div>
-              </div>
-              <label class="field">Review<textarea [(ngModel)]="reviewComment" name="reviewComment" rows="3" maxlength="500" placeholder="How was the adventure?"></textarea></label>
-              <button class="btn btn-outline" type="button" (click)="submitReview(place)">Post guest review</button>
-              <p class="review-notice" *ngIf="reviewNotice()">{{ reviewNotice() }}</p>
-            </section>
-          </div>
-
-          <aside class="booking-panel">
-            <ng-container *ngIf="confirmation() as booking; else bookingForm">
-              <span class="eyebrow">YOU’RE GOING PLACES</span><h3>Booking confirmed</h3>
-              <p class="receipt-id">Booking ID <strong>{{ booking.id }}</strong></p>
-              <dl class="receipt">
-                <div><dt>Adventure</dt><dd>{{ booking.place }}</dd></div>
-                <div><dt>Travel date</dt><dd>{{ booking.date | date:'mediumDate' }}</dd></div>
-                <div><dt>Travelers</dt><dd>{{ booking.travelers }}</dd></div>
-                <div><dt>Lead traveler</dt><dd>{{ booking.name }}</dd></div>
-                <div><dt>Pickup city</dt><dd>{{ booking.pickupCity }}</dd></div>
-                <div class="receipt-total"><dt>Total price</dt><dd>₹{{ booking.total | number }}</dd></div>
-              </dl>
-              <p class="confirmation-note" role="status">Your booking is saved in My Bookings.</p>
-              <button class="btn btn-gold full-button" type="button" (click)="closePlace()">Done</button>
-            </ng-container>
-            <ng-template #bookingForm>
-              <span class="eyebrow">YOUR ADVENTURE STARTS HERE</span><h3>Book this adventure</h3>
-              <p class="price-line"><strong>₹{{ place.price | number }}</strong> per person</p>
-              <div class="available-dates" aria-label="Suggested available dates">
-                <span>Suggested dates</span>
-                <button type="button" *ngFor="let date of suggestedDates()" [class.active]="travelDate === date.value" (click)="travelDate = date.value">{{ date.label }}</button>
-              </div>
-              <p class="group-discount" *ngIf="travelers >= 5">{{ groupDiscountPercent() }}% group discount applied</p>
-              <form #form="ngForm" (ngSubmit)="book(place, form)">
-                <label class="field">Travel date
-                  <input type="date" name="travelDate" [(ngModel)]="travelDate" [min]="minDate" required>
-                </label>
-                <label class="field">Number of travelers
-                  <input type="number" name="travelers" [(ngModel)]="travelers" min="1" max="12" step="1" required>
-                </label>
-                <label class="field">Full name
-                  <input type="text" name="fullName" [(ngModel)]="fullName" autocomplete="name" maxlength="100" required>
-                </label>
-                <label class="field">Phone number
-                  <input type="tel" name="phone" [(ngModel)]="phone" autocomplete="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number" required>
-                </label>
-                <label class="field">Pickup city
-                  <input type="text" name="pickupCity" [(ngModel)]="pickupCity" autocomplete="address-level2" maxlength="80" required>
-                </label>
-                <div class="total-line"><span>Total for {{ travelers }} traveler{{ travelers === 1 ? '' : 's' }}</span><strong><small *ngIf="travelers >= 5">₹{{ place.price * travelers | number }}</small> ₹{{ bookingTotal(place) | number }}</strong></div>
-                <button class="btn btn-gold full-button" type="submit" [disabled]="!form.valid">Confirm booking</button>
-              </form>
-            </ng-template>
-          </aside>
-        </div>
-        
-      </section>
-      
-    </div>
-    
-    </div>
-    <div class="share-toast" *ngIf="shareFeedback()" role="status" aria-live="polite">{{ shareFeedback() }}</div>
-  `,
-  styles: [`
-    .adventure-hero{background:linear-gradient(90deg,#0b1d36ed 0%,#0b1d36b8 58%,#0b1d3620 100%),url('/assets/adventure-hero.png') center/cover no-repeat}
-    .adventure-hero p{max-width:720px}
-    .division-overview{padding:36px 0 0;background:#fcf9f4}
-    .definition-card{border-left:4px solid var(--gold);padding:20px 24px}
-    .definition-card h2{margin:6px 0;color:var(--navy);font:600 24px/1.35 var(--serif)}
-    .definition-card p{max-width:800px;margin:0;color:var(--muted)}
-    .division-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:20px 0 38px}
-    .division-gallery figure{position:relative;height:190px;overflow:hidden;margin:0;border-radius:8px;background:#e8edf0}
-    .division-gallery img{width:100%;height:100%;object-fit:cover}
-    .division-gallery figcaption{position:absolute;right:0;bottom:0;left:0;background:linear-gradient(transparent,#071323c9);padding:28px 14px 11px;color:#fff;font-size:14px;font-weight:700}
-    .category-section{background:radial-gradient(ellipse at top right,#f3ead4 0%,#f7f8fa 46%);padding:48px 0}
-    .category-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
-    .category-card{min-height:160px;border:1px solid var(--line);border-radius:8px;background:#ffffffd9;padding:14px 11px;text-align:center}
-    .category-icon{display:grid;width:42px;height:42px;place-items:center;border-radius:50%;background:#faf5df;margin:0 auto 10px;font-size:21px}
-    .category-card h3{min-height:42px;margin:0 0 7px;color:var(--navy);font:600 14px/1.35 var(--serif)}
-    .category-card p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
-    .destinations{background:#fcf9f4}
-    .section-heading{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:22px}
-    .section-heading p{max-width:440px;margin:0;color:var(--muted)}
-    .destination-scope{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-    .destination-scope button{min-height:38px;border:1px solid #dfe5dc;border-radius:22px;background:#fff;padding:0 15px;color:#526174;font-size:12px;font-weight:700;transition:background .2s,border-color .2s,color .2s}
-    .destination-scope button:hover{border-color:#6f9b68;color:#2e6f3a}
-    .destination-scope button.active{border-color:#2e6f3a;background:#2e6f3a;color:#fff}
-    .destination-scope button:focus-visible{outline:3px solid #78a76c70;outline-offset:2px}
-    .catalog-note{margin:0 0 16px;color:#687466;font-size:12px;line-height:1.6}
-    .filters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:22px}
-    .filters select{min-width:0}
-    .filters select:focus-visible,.explore-btn:focus-visible,.close:focus-visible{outline:3px solid #c6972770;outline-offset:3px}
-    .tour-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-    .tour{overflow:hidden}
-    .tour-image-wrap{position:relative}
-    .tour-image{display:block;width:100%;height:205px;object-fit:cover}
-    .wishlist-button,.share-button{position:absolute;top:10px;display:grid;width:38px;height:38px;place-items:center;border:1px solid #ffffffb8;border-radius:50%;background:#ffffffed;color:var(--navy);box-shadow:0 5px 16px #0a192f20;font-size:19px;cursor:pointer}
-    .wishlist-button{right:54px}.wishlist-button.saved{color:#a54835}.share-button{right:10px}
-    .tour-body{padding:18px}
-    .tour-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px;color:#697586;font-size:13px}
-    .tour-meta span{color:var(--gold)}
-    .tour-meta .destination-country{margin-right:3px;border-radius:14px;background:#edf4e9;padding:3px 8px;color:#356b3b;font-size:10px;font-weight:700}
-    .tour h3{margin:9px 0;color:var(--navy);font:600 19px/1.35 var(--serif)}
-    .tour-body>p{min-height:78px;margin:0;color:var(--muted);font-size:14px;line-height:1.65}
-    .tour-tags{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
-    .tour-tags span{border-radius:20px;background:#f3efe4;padding:5px 9px;color:#705b24;font-size:12px}
-    .tour-facts{display:flex;gap:12px;margin:-2px 0 12px;color:var(--muted);font-size:12px}.tour-facts span{display:grid}.tour-facts b{color:var(--navy)}
-    .tour-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:13px}
-    .tour-bottom strong{flex:none;color:var(--navy);font-size:17px}
-    .tour-bottom small{color:var(--muted);font-size:12px;font-weight:400}
-    .explore-btn{min-height:42px;padding:0 12px;font-size:12px}
-    .empty{grid-column:1/-1;padding:30px;text-align:center;color:var(--muted)}
-    .reviews-section{background:#fff;padding:54px 0}
-    .review-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-    .review-card{padding:20px}
-    .review-top{display:flex;align-items:center;justify-content:space-between}
-    .review-stars{color:var(--gold);font-size:20px;letter-spacing:2px}
-    .review-sample{border-radius:20px;background:#f5f0e2;padding:4px 9px;color:#705b24;font-size:11px;font-weight:700}
-    .review-card blockquote{min-height:82px;margin:17px 0;color:var(--navy);font:500 17px/1.6 var(--serif)}
-    .review-author{display:grid;gap:3px;border-top:1px solid var(--line);padding-top:12px}
-    .review-author strong{color:var(--navy);font-size:13px}
-    .review-author span{color:var(--muted);font-size:12px}
-    .safety-section{background:var(--navy);padding:52px 0;color:#fff}
-    .safety-section .section-title{color:#fff}
-    .safety-section .section-heading p{color:#d5dde7}
-    .safety-section .eyebrow{color:var(--gold-light)}
-    .safety-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
-    .safety-grid article{border:1px solid #ffffff24;border-radius:8px;background:#ffffff08;padding:18px}
-    .safety-grid article>span{color:var(--gold-light);font-size:13px;font-weight:700}
-    .safety-grid h3{margin:10px 0 7px;font:600 17px/1.35 var(--serif)}
-    .safety-grid p{margin:0;color:#d5dde7;font-size:14px;line-height:1.65}
-    .safety-note{border-left:3px solid var(--gold);margin-top:16px;background:#ffffff0b;padding:13px 15px;color:#e3e8ef;font-size:14px}
-    .safety-note strong{color:#fff}
-    .overlay{position:fixed;z-index:30;inset:0;display:grid;place-items:center;background:#071323b8;padding:18px}
-    .detail-modal{position:relative;width:min(1100px,100%);max-height:94vh;overflow:auto;background:#fcf9f4}
-    .detail-heading{padding:24px 30px 12px}
-    .detail-heading h2{margin:5px 44px 0 0;color:var(--navy);font:600 clamp(24px,3vw,34px)/1.2 var(--serif)}
-    .close{position:absolute;z-index:3;top:17px;right:17px;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--navy);font-size:25px}
-    .gallery{padding:0 30px}
-    .gallery-main{display:block;width:100%;height:clamp(210px,32vw,360px);border-radius:9px;object-fit:cover}
-    .gallery-thumbnails{display:flex;gap:9px;margin-top:9px}
-    .gallery-thumbnails button{width:90px;height:62px;overflow:hidden;border:2px solid transparent;border-radius:6px;padding:0;background:#fff;cursor:pointer}
-    .gallery-thumbnails button.active{border-color:var(--gold)}
-    .gallery-thumbnails img{width:100%;height:100%;object-fit:cover}
-    .detail-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;align-items:start;gap:24px;padding:22px 30px 30px}
-    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-    .stats div{display:grid;gap:5px;border:1px solid #e8e1d3;border-radius:7px;background:#fff;padding:11px}
-    .stats span{color:var(--muted);font-size:12px}
-    .stats strong{color:var(--navy);font-size:14px}
-    .info-section,.planning-section{padding:21px 0}
-    .info-section h3,.history-section h3,.planning-section h3{margin:5px 0 10px;color:var(--navy);font:600 21px/1.35 var(--serif)}
-    .info-section p,.history-section p,.planning-card p{margin:0 0 10px;color:#455365;line-height:1.65}
-    .history-section{border-radius:9px;background:var(--navy);padding:21px;color:#fff}
-    .history-section .eyebrow{color:var(--gold-light)}
-    .history-section h3{color:#fff}
-    .history-section p{margin:0;color:#e3e8ef}
-    .planning-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-    .planning-card{border:1px solid #e8e1d3;border-radius:8px;background:#fff;padding:14px}
-    .planning-card h4{margin:0 0 8px;color:var(--navy);font-size:15px}
-    .planning-card p,.planning-card li{font-size:14px;line-height:1.6}
-    .planning-card ul{margin:0;padding-left:18px;color:#455365}
-    .planning-card li+li{margin-top:5px}
-    .planning-card b{color:var(--navy)}
-    .safety-card{border-color:#d9c98f;background:#fffaf0}
-    .review-entry{margin-top:4px;border-top:1px solid var(--line);padding-top:20px}
-    .review-entry h3{margin:5px 0 10px;color:var(--navy);font:600 20px var(--serif)}
-    .rating-picker{display:flex;gap:4px;margin-bottom:10px}
-    .rating-picker button{border:0;background:transparent;color:#d1d5db;font-size:24px;padding:0 2px}
-    .rating-picker button.active{color:var(--gold)}
-    .review-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .photo-upload{display:block!important;min-height:44px;border:1px solid #dfe3e9;border-radius:5px;background:#fff;color:#697586!important;text-align:center;padding:12px 8px;cursor:pointer}
-    .photo-upload input{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
-    .review-entry textarea{resize:vertical}
-    .review-entry .btn{margin-top:10px}
-    .review-notice{margin:8px 0 0;color:#426c49;font-size:12px}
-    .review-photo{width:100%;max-height:180px;margin:10px 0;object-fit:cover;border-radius:7px}
-    .share-toast{position:fixed;z-index:40;right:24px;bottom:24px;max-width:min(440px,calc(100vw - 32px));border-radius:8px;background:var(--navy);padding:13px 17px;color:#fff;box-shadow:0 12px 32px #0a192f33;font-size:12px;line-height:1.5;overflow-wrap:anywhere;user-select:text}
-    .booking-panel{position:sticky;top:0;border:1px solid #e5dcc8;border-radius:10px;background:#fff;padding:20px;box-shadow:0 12px 34px #0b1d3610}
-    .booking-panel h3{margin:5px 0;color:var(--navy);font:600 21px/1.35 var(--serif)}
-    .price-line{margin:0 0 15px;color:var(--muted)}
-    .price-line strong{color:var(--navy);font-size:23px}
-    .available-dates{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
-    .available-dates>span{flex:1 0 100%;color:var(--muted);font-size:12px}
-    .available-dates button{border:1px solid var(--line);border-radius:20px;background:#fff;padding:7px 9px;color:var(--navy);font-size:11px}
-    .available-dates button.active{border-color:var(--gold);background:#faf2d7}
-    .group-discount{border-radius:6px;background:#edf6ef;padding:8px;color:#426c49;font-size:12px;font-weight:700}
-    .booking-panel form{display:grid;gap:12px}
-    .booking-panel .field{font-size:14px}
-    .booking-panel .field input{min-height:44px}
-    .total-line{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:13px;color:var(--slate)}
-    .total-line strong{color:var(--navy);font-size:20px}
-    .total-line strong small{margin-right:5px;color:var(--muted);font-size:12px;text-decoration:line-through}
-    .full-button{width:100%;min-height:47px}
-    .full-button:disabled{cursor:not-allowed;opacity:.55}
-    .receipt-id{margin:12px 0;border-radius:6px;background:#f5f0e2;padding:10px;color:#67551e;font-size:13px}
-    .receipt-id strong{display:block;margin-top:4px;color:var(--navy);font-size:16px;letter-spacing:.04em}
-    .receipt{margin:0}
-    .receipt div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:9px 0}
-    .receipt dt{color:var(--muted);font-size:13px}
-    .receipt dd{margin:0;color:var(--navy);font-size:13px;font-weight:600;text-align:right}
-    .receipt .receipt-total dd{font-size:17px}
-    .confirmation-note{color:#426c49;font-size:14px}
-    @media(max-width:1000px){.category-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.safety-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
-    @media(max-width:900px){.tour-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.detail-layout{grid-template-columns:1fr}.booking-panel{position:static}.review-grid{grid-template-columns:1fr 1fr}}
-    @media(max-width:650px){.section-heading{align-items:start;flex-direction:column}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.tour-grid{grid-template-columns:1fr}.tour-image{height:220px}.tour-body>p{min-height:0}.tour-facts{flex-direction:column}.overlay{padding:8px}.detail-modal{max-height:96vh}.detail-heading{padding:20px 18px 10px}.gallery{padding:0 18px}.gallery-main{height:230px}.detail-layout{padding:18px;gap:16px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.planning-grid,.review-form-grid{grid-template-columns:1fr}.close{top:12px;right:12px}.tour-bottom{align-items:flex-start;flex-direction:column}.explore-btn{width:100%}.division-gallery{grid-template-columns:1fr 1fr}.division-gallery figure{height:145px}.division-gallery figure:first-child{grid-column:1/-1;height:190px}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.safety-grid,.review-grid{grid-template-columns:1fr}.review-card blockquote{min-height:0}}
-  `]
-})
-export class AdventuresComponent {
-  private readonly platform = inject(KenkeenPlatformService);
-  readonly selectedPlace = signal<AdventurePlace | null>(null);
-  readonly activeImage = signal(0);
-  readonly confirmation = signal<AdventureBooking | null>(null);
-  readonly minDate = this.today();
-  readonly wishlistedPlaces = signal<string[]>(this.readStringArray('kenkeen_adventure_wishlist'));
-  readonly guestReviews = signal<AdventureReview[]>(this.readReviews());
-  readonly reviewPhoto = signal('');
-  readonly reviewNotice = signal('');
-  readonly shareFeedback = signal('');
-
-  location = 'All';
-  category = 'All';
-  destinationScope: 'All' | 'India' | 'International' = 'All';
-  difficulty = 'All';
-  duration = 'Any';
-  budget = 'Any';
-  fitness = 'Any';
-  travelDate = '';
-  travelers = 1;
-  fullName = '';
-  phone = '';
-  pickupCity = '';
-  reviewRating = 5;
-  reviewName = '';
-  reviewComment = '';
-
-  readonly inspirationGallery = [
-    { src: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1100&q=85', alt: 'Mountain peak under a starry night sky', caption: 'Find your trail' },
-    { src: 'https://images.unsplash.com/photo-1523712999610-f77fbcfc3843?auto=format&fit=crop&w=1100&q=85', alt: 'Sunlight filtering through a green forest', caption: 'Explore the wild' },
-    { src: 'https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=1100&q=85', alt: 'Wildlife in a forest clearing', caption: 'Meet the outdoors' }
-  ];
-  readonly sampleReviews = [
-    { adventure: 'Jaipur Sunrise Hot Air Balloon Safari', rating: 5, name: 'Adventure guest', comment: 'A beautiful sunrise and a wonderfully memorable morning.', createdAt: '', photo: undefined },
-    { adventure: 'Havelock Reef Scuba & Sea Walk', rating: 5, name: 'Adventure guest', comment: 'Clear water, colorful reefs and a lovely first dive.', createdAt: '', photo: undefined },
-    { adventure: 'Hampta Pass Trek', rating: 5, name: 'Adventure guest', comment: 'Incredible mountain views and a trail worth every step.', createdAt: '', photo: undefined }
-  ];
-  readonly adventureWays = [
-    { name: 'Mountain Adventures', icon: '⛰', activities: 'Trekking, hiking, climbing and camping' },
-    { name: 'Air Adventures', icon: '◉', activities: 'Paragliding and other guided air activities' },
-    { name: 'Water Adventures', icon: '≈', activities: 'Rafting, diving, kayaking and surfing' },
-    { name: 'Road Adventures', icon: '↗', activities: 'Scenic drives, cycling and off-road routes' },
-    { name: 'Wildlife Adventures', icon: '♧', activities: 'Safaris, birdwatching and nature walks' },
-    { name: 'Exploration Adventures', icon: '⌖', activities: 'Caves, forests, waterfalls and deserts' },
-    { name: 'Extreme Adventures', icon: '↯', activities: 'Supervised jumps, rappelling and challenges' }
-  ];
-  readonly destinationScopes: { value: 'All' | 'India' | 'International'; label: string }[] = [
-    { value: 'All', label: 'All destinations' },
-    { value: 'India', label: 'India · National' },
-    { value: 'International', label: 'International' }
-  ];
-  readonly safetyPoints = [
-    { number: '01', title: 'Qualified leaders', description: 'Choose experienced local guides with appropriate training for the activity and route.' },
-    { number: '02', title: 'Checked equipment', description: 'Use correctly fitted, activity-specific gear and ask your guide about safety checks.' },
-    { number: '03', title: 'Clear readiness checks', description: 'Review fitness, health, skill level and weather before confirming your plans.' },
-    { number: '04', title: 'Prepared for emergencies', description: 'Know the route plan, local emergency contacts and how to reach support.' }
-  ];
-
-  readonly places: AdventurePlace[] = [
+// ============================================================
+// DATA
+// ============================================================
+export const PLACES: AdventurePlace[] = [
      {
       name: 'Jaipur Sunrise Hot Air Balloon Safari', region: 'Rajasthan', category: 'Air Adventures', difficulty: 'Easy',
       altitude: 'Up to 1,200 m above ground', duration: '1 day', bestSeason: 'September–April', price: 11999,
@@ -992,43 +557,211 @@ export class AdventuresComponent {
     }
   ];
 
-  readonly regions = [...new Set(this.places.map((place) => place.region))].sort();
-  readonly categories = [...new Set(this.places.map((place) => place.category))].sort();
+export const inspirationGallery = [
+  { src: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1100&q=85', alt: 'Mountain peak under a starry night sky', caption: 'Find your trail' },
+  { src: 'https://images.unsplash.com/photo-1523712999610-f77fbcfc3843?auto=format&fit=crop&w=1100&q=85', alt: 'Sunlight filtering through a green forest', caption: 'Explore the wild' },
+  { src: 'https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=1100&q=85', alt: 'Wildlife in a forest clearing', caption: 'Meet the outdoors' }
+];
+export const sampleReviews: AdventureReview[] = [
+  { adventure: 'Jaipur Sunrise Hot Air Balloon Safari', rating: 5, name: 'Adventure guest', comment: 'A beautiful sunrise and a wonderfully memorable morning.', createdAt: '' },
+  { adventure: 'Havelock Reef Scuba & Sea Walk', rating: 5, name: 'Adventure guest', comment: 'Clear water, colorful reefs and a lovely first dive.', createdAt: '' },
+  { adventure: 'Hampta Pass Trek', rating: 5, name: 'Adventure guest', comment: 'Incredible mountain views and a trail worth every step.', createdAt: '' }
+];
+export const adventureWays = [
+  { name: 'Mountain Adventures', icon: '⛰', activities: 'Trekking, hiking, climbing and camping' },
+  { name: 'Air Adventures', icon: '◉', activities: 'Paragliding and other guided air activities' },
+  { name: 'Water Adventures', icon: '≈', activities: 'Rafting, diving, kayaking and surfing' },
+  { name: 'Road Adventures', icon: '↗', activities: 'Scenic drives, cycling and off-road routes' },
+  { name: 'Wildlife Adventures', icon: '♧', activities: 'Safaris, birdwatching and nature walks' },
+  { name: 'Exploration Adventures', icon: '⌖', activities: 'Caves, forests, waterfalls and deserts' },
+  { name: 'Extreme Adventures', icon: '↯', activities: 'Supervised jumps, rappelling and challenges' }
+];
+export const destinationScopes: { value: 'All' | 'India' | 'International'; label: string }[] = [
+  { value: 'All', label: 'All destinations' },
+  { value: 'India', label: 'India · National' },
+  { value: 'International', label: 'International' }
+];
+export const safetyPoints = [
+  { number: '01', title: 'Qualified leaders', description: 'Choose experienced local guides with appropriate training for the activity and route.' },
+  { number: '02', title: 'Checked equipment', description: 'Use correctly fitted, activity-specific gear and ask your guide about safety checks.' },
+  { number: '03', title: 'Clear readiness checks', description: 'Review fitness, health, skill level and weather before confirming your plans.' },
+  { number: '04', title: 'Prepared for emergencies', description: 'Know the route plan, local emergency contacts and how to reach support.' }
+];
+export const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const faqs = [
+  { q: 'Is there a group discount?', a: 'Yes. Bookings for 5 or more travelers get 10% off, and 10 or more get 15% off. One booking can include up to 12 travelers.' },
+  { q: 'Are the prices final?', a: 'No. Prices are previews. Confirm the current price and what it includes before you travel.' },
+  { q: 'How do I know when to go?', a: 'Choose a month in the finder at the top of the page. Each trip also shows a 12-month season strip.' },
+  { q: 'Do I need permits?', a: 'It depends on the trip. Open a trip and select Plan and pack, then check the current rules with official sources.' },
+  { q: 'Where are my saved trips and checklists kept?', a: 'Saved trips, packing ticks and reviews are stored in this browser, so they will not appear on another device.' }
+];
 
-  setDestinationScope(scope: 'All' | 'India' | 'International'): void {
+
+// ============================================================
+// STORE (shared state)
+// ============================================================
+/**
+ * Single source of truth for every adventure page.
+ * Because it is root-provided, filters, compare picks, saved trips and
+ * packing ticks survive navigating between pages.
+ */
+@Injectable({ providedIn: 'root' })
+export class AdventuresStore {
+  private readonly platform = inject(KenkeenPlatformService);
+  private readonly router = inject(Router);
+
+  readonly places = PLACES;
+  readonly months = months;
+  readonly currentMonth = new Date().getMonth();
+  readonly minDate = this.today();
+
+  readonly wishlistedPlaces = signal<string[]>(this.readStringArray('kenkeen_adventure_wishlist'));
+  readonly guestReviews = signal<AdventureReview[]>(this.readReviews());
+  readonly packedItems = signal<string[]>(this.readStringArray('kenkeen_adventure_packing'));
+  readonly compareNames = signal<string[]>([]);
+  readonly shareFeedback = signal('');
+  readonly storageNotice = signal('');
+
+  // Filters (plain fields so they work with ngModel and persist between pages)
+  location = 'All';
+  category = 'All';
+  destinationScope: DestinationScope = 'All';
+  difficulty = 'All';
+  duration = 'Any';
+  budget = 'Any';
+  fitness = 'Any';
+  query = '';
+  month = 'Any';
+  sortBy = 'featured';
+  savedOnly = false;
+
+  readonly ridgePlaces = this.places
+    .filter((place) => !/above ground|free-fall/i.test(place.altitude))
+    .sort((a, b) => this.elevation(a) - this.elevation(b));
+  readonly peak = signal<AdventurePlace>(this.ridgePlaces[this.ridgePlaces.length - 1]);
+
+  private readonly wayCategories: Record<string, string[]> = {
+    'Mountain Adventures': ['Mountain Adventures', 'Mountain Trek', 'High-Altitude Expedition'],
+    'Water Adventures': ['Water Adventures', 'River Adventure', 'River & Wildlife'],
+    'Wildlife Adventures': ['Wildlife Adventures', 'River & Wildlife']
+  };
+
+  readonly compareRows: { label: string; value: (place: AdventurePlace) => string }[] = [
+    { label: 'Price per person', value: (place) => `₹${place.price.toLocaleString('en-IN')}` },
+    { label: 'Duration', value: (place) => place.duration },
+    { label: 'Difficulty', value: (place) => place.difficulty },
+    { label: 'Fitness', value: (place) => this.fitnessLevel(place) },
+    { label: 'Altitude', value: (place) => place.altitude },
+    { label: 'Best season', value: (place) => place.bestSeason },
+    { label: 'Base camp', value: (place) => place.travelPlanning.baseCamp },
+    { label: 'Nearest airport', value: (place) => place.travelPlanning.howToReach.airport }
+  ];
+
+  // ---------- Routing helpers ----------
+  slugOf(place: AdventurePlace): string {
+    return slugify(place.name);
+  }
+
+  bySlug(slug: string | null | undefined): AdventurePlace | undefined {
+    return slug ? this.places.find((place) => slugify(place.name) === slug) : undefined;
+  }
+
+  tripLink(place: AdventurePlace): string[] {
+    return ['/adventure', 'trips', this.slugOf(place)];
+  }
+
+  bookLink(place: AdventurePlace): string[] {
+    return ['/adventure', 'trips', this.slugOf(place), 'book'];
+  }
+
+  // ---------- Filtering ----------
+  setDestinationScope(scope: DestinationScope): void {
     this.destinationScope = scope;
     this.location = 'All';
   }
 
+  availableRegions(): string[] {
+    return [...new Set(this.places.filter((place) => this.matchesScope(place)).map((place) => place.region))].sort();
+  }
+
   filteredPlaces(): AdventurePlace[] {
-    return this.places.filter((place) =>
-      (this.destinationScope === 'All' || (this.destinationScope === 'India' ? (place.country || 'India') === 'India' : (place.country || 'India') !== 'India')) &&
+    const query = this.query.trim().toLowerCase();
+    const results = this.places.filter((place) =>
+      this.matchesScope(place) &&
+      (!query || `${place.name} ${place.region} ${place.country || 'India'} ${place.category} ${place.brief}`.toLowerCase().includes(query)) &&
+      (!this.savedOnly || this.isWishlisted(place)) &&
+      (this.month === 'Any' || this.inSeason(place, Number(this.month))) &&
       (this.location === 'All' || place.region === this.location) &&
-      (this.category === 'All' || place.category === this.category) &&
+      (this.category === 'All' || this.matchesWay(place, this.category)) &&
       (this.difficulty === 'All' || place.difficulty === this.difficulty) &&
       (this.fitness === 'Any' || this.fitnessLevel(place) === this.fitness) &&
       (this.duration === 'Any' || (this.duration === 'short' ? this.durationDays(place.duration) <= 2 : this.durationDays(place.duration) >= 3)) &&
       (this.budget === 'Any' || (this.budget === 'under' ? place.price < 5000 : place.price >= 5000))
     );
+    switch (this.sortBy) {
+      case 'priceLow': return results.sort((a, b) => a.price - b.price);
+      case 'priceHigh': return results.sort((a, b) => b.price - a.price);
+      case 'altitude': return results.sort((a, b) => this.elevation(b) - this.elevation(a));
+      case 'shortest': return results.sort((a, b) => this.durationDays(a.duration) - this.durationDays(b.duration));
+      default: return results;
+    }
   }
 
-  paragraphs(brief: string): string[] {
-    return brief.split('\n\n');
+  hasFilters(): boolean {
+    return !!this.query || this.savedOnly || this.month !== 'Any' || this.destinationScope !== 'All' || this.location !== 'All' ||
+      this.category !== 'All' || this.difficulty !== 'All' || this.fitness !== 'Any' || this.duration !== 'Any' || this.budget !== 'Any';
   }
 
-  openPlace(place: AdventurePlace): void {
-    this.selectedPlace.set(place);
-    this.activeImage.set(0);
-    this.confirmation.set(null);
-    this.travelDate = '';
-    this.travelers = 1;
-    this.fullName = '';
-    this.phone = '';
-    this.pickupCity = '';
+  resetFilters(): void {
+    this.query = '';
+    this.savedOnly = false;
+    this.month = 'Any';
+    this.destinationScope = 'All';
+    this.location = this.category = this.difficulty = 'All';
+    this.fitness = this.duration = this.budget = 'Any';
   }
 
-  closePlace(): void {
-    this.selectedPlace.set(null);
+  wayCount(name: string): number {
+    return this.places.filter((place) => this.matchesWay(place, name)).length;
+  }
+
+  private matchesScope(place: AdventurePlace): boolean {
+    const india = (place.country || 'India') === 'India';
+    return this.destinationScope === 'All' || (this.destinationScope === 'India' ? india : !india);
+  }
+
+  private matchesWay(place: AdventurePlace, way: string): boolean {
+    return (this.wayCategories[way] || [way]).includes(place.category);
+  }
+
+  // ---------- Place helpers ----------
+  /** Highest ground elevation in metres, read from the altitude text. */
+  elevation(place: AdventurePlace): number {
+    if (/^sea level|above ground|free-fall/i.test(place.altitude)) return 0;
+    const values = [...place.altitude.matchAll(/([\d,]+)\s*m\b/g)].map((match) => Number(match[1].replace(/,/g, '')));
+    return values.length ? Math.max(...values) : 0;
+  }
+
+  peakHeight(place: AdventurePlace): number {
+    const highest = this.elevation(this.ridgePlaces[this.ridgePlaces.length - 1]);
+    return highest ? (this.elevation(place) / highest) * 100 : 0;
+  }
+
+  /** Supports seasons such as "September–April" and "March–May, October–November". */
+  inSeason(place: AdventurePlace, month: number): boolean {
+    return place.bestSeason.split(/[,&]/).some((range) => {
+      const [start, end = start] = range.split('–').map((part) => this.months.indexOf(part.trim()));
+      if (start < 0 || end < 0) return false;
+      return start <= end ? month >= start && month <= end : month >= start || month <= end;
+    });
+  }
+
+  focusMonth(): number {
+    return this.month === 'Any' ? this.currentMonth : Number(this.month);
+  }
+
+  gradeLevel(place: AdventurePlace): number {
+    return place.difficulty === 'Challenging' ? 3 : place.difficulty === 'Moderate' ? 2 : 1;
   }
 
   fitnessLevel(place: AdventurePlace): 'Low' | 'Moderate' | 'High' {
@@ -1046,8 +779,28 @@ export class AdventuresComponent {
     return place.meals || 'Meals and dietary needs confirmed before departure';
   }
 
+  paragraphs(brief: string): string[] {
+    return brief.split('\n\n');
+  }
+
+  trackByName(_: number, place: AdventurePlace): string {
+    return place.name;
+  }
+
+  /** Other trips in the same category, for the "more like this" strip. */
+  relatedTo(place: AdventurePlace, limit = 3): AdventurePlace[] {
+    const sameCategory = this.places.filter((p) => p !== place && p.category === place.category);
+    const others = this.places.filter((p) => p !== place && p.category !== place.category);
+    return [...sameCategory, ...others].slice(0, limit);
+  }
+
+  // ---------- Wishlist / share ----------
   isWishlisted(place: AdventurePlace): boolean {
     return this.wishlistedPlaces().includes(place.name);
+  }
+
+  savedPlaces(): AdventurePlace[] {
+    return this.places.filter((place) => this.isWishlisted(place));
   }
 
   toggleWishlist(place: AdventurePlace): void {
@@ -1059,10 +812,11 @@ export class AdventuresComponent {
   }
 
   async shareAdventure(place: AdventurePlace): Promise<void> {
+    const path = this.router.serializeUrl(this.router.createUrlTree(this.tripLink(place)));
     const shareData = {
       title: place.name,
       text: `${place.name} — ${place.duration}, ${place.difficulty}, from ₹${place.price.toLocaleString('en-IN')}`,
-      url: window.location.href
+      url: `${window.location.origin}${path}`
     };
     try {
       if (navigator.share) {
@@ -1092,103 +846,95 @@ export class AdventuresComponent {
     window.setTimeout(() => this.shareFeedback.set(''), 5000);
   }
 
+  // ---------- Compare ----------
+  isCompared(place: AdventurePlace): boolean {
+    return this.compareNames().includes(place.name);
+  }
+
+  toggleCompare(place: AdventurePlace): void {
+    if (this.isCompared(place)) this.compareNames.set(this.compareNames().filter((name) => name !== place.name));
+    else if (this.compareNames().length < 3) this.compareNames.set([...this.compareNames(), place.name]);
+  }
+
+  comparedPlaces(): AdventurePlace[] {
+    return this.places.filter((place) => this.isCompared(place));
+  }
+
+  // ---------- Packing ----------
+  isPacked(place: AdventurePlace, item: string): boolean {
+    return this.packedItems().includes(`${place.name}|${item}`);
+  }
+
+  packedCount(place: AdventurePlace): number {
+    return place.travelPlanning.packingEssentials.filter((item) => this.isPacked(place, item)).length;
+  }
+
+  togglePacked(place: AdventurePlace, item: string): void {
+    const key = `${place.name}|${item}`;
+    const updated = this.isPacked(place, item) ? this.packedItems().filter((value) => value !== key) : [...this.packedItems(), key];
+    this.packedItems.set(updated);
+    this.writeLocal('kenkeen_adventure_packing', updated);
+  }
+
+  // ---------- Reviews ----------
+  visibleReviews(): AdventureReview[] {
+    return [...this.guestReviews(), ...sampleReviews];
+  }
+
+  reviewsFor(place: AdventurePlace): AdventureReview[] {
+    return this.visibleReviews().filter((review) => review.adventure === place.name);
+  }
+
+  addReview(review: AdventureReview): void {
+    const updated = [review, ...this.guestReviews()];
+    this.guestReviews.set(updated);
+    this.writeLocal('kenkeen_adventure_reviews', updated);
+  }
+
+  // ---------- Booking ----------
+  groupDiscountPercent(travelers: number): number {
+    if (travelers >= 10) return 15;
+    if (travelers >= 5) return 10;
+    return 0;
+  }
+
+  bookingTotal(place: AdventurePlace, travelers: number): number {
+    const subtotal = place.price * travelers;
+    return Math.round(subtotal * (1 - this.groupDiscountPercent(travelers) / 100));
+  }
+
   suggestedDates(): { value: string; label: string }[] {
     return [1, 7, 14].map((days, index) => {
       const date = new Date();
       date.setDate(date.getDate() + days);
       return {
         value: this.toDateString(date),
-        label: index === 0 ? `Next ${date.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' })}` : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+        label: index === 0 ? 'Tomorrow' : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
       };
     });
   }
 
-  groupDiscountPercent(): number {
-    if (this.travelers >= 10) return 15;
-    if (this.travelers >= 5) return 10;
-    return 0;
-  }
-
-  bookingTotal(place: AdventurePlace): number {
-    const subtotal = place.price * this.travelers;
-    return Math.round(subtotal * (1 - this.groupDiscountPercent() / 100));
-  }
-
-  visibleReviews(): AdventureReview[] {
-    return [...this.guestReviews(), ...this.sampleReviews];
-  }
-
-  onReviewPhotoSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      this.reviewNotice.set('Please choose a photo smaller than 2 MB.');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => this.reviewPhoto.set(String(reader.result));
-    reader.readAsDataURL(file);
-  }
-
-  submitReview(place: AdventurePlace): void {
-    const comment = this.reviewComment.trim();
-    if (!comment) {
-      this.reviewNotice.set('Please add a short review before posting.');
-      return;
-    }
-    const review: AdventureReview = {
-      adventure: place.name,
-      rating: this.reviewRating,
-      name: this.reviewName.trim() || 'Adventure guest',
-      comment,
-      photo: this.reviewPhoto() || undefined,
-      createdAt: new Date().toISOString()
-    };
-    const updated = [review, ...this.guestReviews()];
-    this.guestReviews.set(updated);
-    this.writeLocal('kenkeen_adventure_reviews', updated);
-    this.reviewComment = '';
-    this.reviewName = '';
-    this.reviewPhoto.set('');
-    this.reviewRating = 5;
-    this.reviewNotice.set('Thank you. Your guest review has been saved.');
-  }
-
-  book(place: AdventurePlace, form: NgForm): void {
-    if (!form.valid || !this.travelDate || this.travelDate < this.minDate || !Number.isInteger(this.travelers) || this.travelers < 1 || this.travelers > 12) {
-      return;
-    }
-
-    const booking: AdventureBooking = {
-      id: `KKS-ADV-${Math.floor(10000 + Math.random() * 90000)}`,
-      place: place.name,
-      date: this.travelDate,
-      travelers: this.travelers,
-      name: this.fullName.trim(),
-      phone: this.phone,
-      pickupCity: this.pickupCity.trim(),
-      total: this.bookingTotal(place)
-    };
+  /** Hands the booking to the platform checkout. Returns the generated booking id. */
+  checkout(place: AdventurePlace, details: { date: string; travelers: number; name: string; phone: string; pickupCity: string }): string {
+    const id = `KKS-ADV-${Math.floor(10000 + Math.random() * 90000)}`;
     this.platform.startCheckout({
-      id: booking.id,
+      id,
       type: 'Adventure',
       title: place.name,
-      detail: `${booking.date} · ${booking.travelers} traveler${booking.travelers === 1 ? '' : 's'} · ${booking.pickupCity} · ${booking.name} · ${booking.phone}`,
-      amount: booking.total,
+      detail: `${details.date} · ${details.travelers} traveler${details.travelers === 1 ? '' : 's'} · ${details.pickupCity} · ${details.name} · ${details.phone}`,
+      amount: this.bookingTotal(place, details.travelers),
       status: 'Confirmed'
     });
+    return id;
   }
 
+  // ---------- Internals ----------
   private durationDays(duration: string): number {
     return Number.parseInt(duration, 10);
   }
 
   private today(): string {
-    const date = new Date();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${date.getFullYear()}-${month}-${day}`;
+    return this.toDateString(new Date());
   }
 
   private toDateString(date: Date): string {
@@ -1222,7 +968,1126 @@ export class AdventuresComponent {
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch {
-      this.reviewNotice.set('Saved for this view, but browser storage is currently full.');
+      this.storageNotice.set('Saved for this view, but browser storage is currently full.');
     }
   }
 }
+
+
+// ============================================================
+// STYLES
+// ============================================================
+// Generated from the original single-file component styles (every rule scoped under .ax) plus page-level additions.
+export const AX_FONT_IMPORT = "@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap');";
+
+export const AX_STYLES = `
+.ax{--ink:#0b1d36;--pine:#1f5142;--brass:#d6a937;--ice:#edf2f2;--rule:#d5dedf;--text:#4a5968;--display:'Bricolage Grotesque','Segoe UI',sans-serif;background:var(--ice);color:var(--ink)}
+.ax h1,.ax h2,.ax h3,.ax h4{font-family:var(--display);margin:0;letter-spacing:-.015em}
+.ax p{line-height:1.65}
+.ax button,.ax summary{cursor:pointer;font-family:inherit}
+.ax button:disabled{cursor:not-allowed;opacity:.55}
+.ax :is(button,a,input,select,textarea,summary):focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.ax .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:0;border-radius:6px;padding:0 18px;font-size:14px;font-weight:700;text-decoration:none}
+.ax .btn-gold{background:var(--brass);color:var(--ink)}
+.ax .btn-light{background:#fff;color:var(--ink)}
+.ax .link{border:0;background:none;padding:6px;color:inherit;text-decoration:underline;font-size:13px}
+
+.ax .ax-hero{background:linear-gradient(180deg,#0b1d36b8 20%,#0b1d367a 60%,#153b3ad9),url('/assets/adventure-hero.png') center/cover;padding:64px 0 34px;color:#fff}
+.ax .hero-top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:48px;align-items:end}
+.ax .ax-hero h1{font-size:clamp(44px,7vw,84px);font-weight:800;line-height:.98;color:#fff}
+.ax .hero-top p{max-width:560px;margin:18px 0 0;color:#d3dfe3;font-size:17px}
+.ax .finder{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-radius:14px;background:#fff;padding:18px;color:var(--ink)}
+.ax .finder label,.ax .filters label{display:grid;gap:5px;font-size:12px;font-weight:700}
+.ax .finder .btn{grid-column:1/-1}
+.ax :is(.finder,.filters) :is(input,select){width:100%;min-width:0;min-height:44px;border:1px solid var(--rule);border-radius:6px;background:#fff;padding:0 10px;color:var(--ink);font-family:inherit;font-size:14px}
+.ax .ridge{margin-top:46px}
+.ax .ridge-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.ax .ridge-head h2{color:#fff;font-size:20px}
+.ax .key{display:flex;align-items:center;gap:7px;font-size:13px;color:#d3dfe3}
+.ax .key i{width:12px;height:12px;border-radius:2px;background:var(--brass)}
+.ax .ridge-chart{display:flex;gap:4px;height:190px;margin-top:14px;border-bottom:2px solid #ffffff66}
+.ax .peak{display:flex;flex:1;min-width:0;align-items:flex-end;border:0;background:transparent;padding:0}
+.ax .peak span{display:block;width:100%;min-height:5px;background:#7f9ba6;clip-path:polygon(50% 0,100% 18px,100% 100%,0 100%,0 18px);transition:background .15s}
+.ax .peak.now span{background:var(--brass)}
+.ax .peak.on{background:#ffffff1a}
+.ax .peak.on span{background:#fff}
+.ax .ridge-readout{display:flex;align-items:center;gap:22px;padding:16px 0 0}
+.ax .metres{min-width:150px;font:800 34px var(--display)}
+.ax .ridge-readout div{display:grid;flex:1;gap:3px}
+.ax .ridge-readout div span{color:#c5d5da;font-size:14px}
+.ax .ridge-note{margin:12px 0 0;color:#a9bfc6;font-size:12px}
+
+.ax .ways,.ax .trips,.ax .reviews,.ax .safety,.ax .faq{padding:60px 0}
+.ax .head{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:26px}
+.ax .head h2,.ax .faq h2{font-size:clamp(28px,3.6vw,40px);font-weight:800;line-height:1.1}
+.ax .head p{max-width:430px;margin:0;color:var(--text);font-size:14px}
+.ax .ways{background:#fff}
+.ax .way-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+.ax .way{display:flex;flex-direction:column;gap:8px;border:0;border-right:1px solid var(--rule);background:#fff;padding:18px 13px;text-align:left;color:var(--ink)}
+.ax .way:last-child{border-right:0}
+.ax .way:hover{background:var(--ice)}
+.ax .way.active{background:var(--pine);color:#fff}
+.ax .way-icon{font-size:28px;line-height:1}
+.ax .way b{font:700 15px/1.25 var(--display)}
+.ax .way small{flex:1;font-size:12px;line-height:1.5;opacity:.8}
+.ax .way em{font-size:12px;font-style:normal;font-weight:700}
+.ax .photos{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:12px;margin-top:22px}
+.ax .photos figure{position:relative;height:230px;margin:0;overflow:hidden;border-radius:12px;background:var(--rule)}
+.ax .photos img{width:100%;height:100%;object-fit:cover}
+.ax .photos figcaption{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#06111fd9);padding:36px 16px 13px;color:#fff;font:700 18px var(--display)}
+.ax .paths{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.ax .paths a{display:grid;gap:4px;border-radius:12px;background:var(--ink);padding:18px 20px;color:#fff;text-decoration:none}
+.ax .paths a:hover{background:var(--pine)}
+.ax .paths b{font:700 18px var(--display)}
+.ax .paths span{font-size:14px;color:#cbd8de}
+
+.ax .toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-bottom:12px}
+.ax .segment{display:flex;flex-wrap:wrap;gap:4px;border-radius:9px;background:#dce6e6;padding:4px}
+.ax .segment button,.ax .saved-toggle{min-height:38px;border:0;border-radius:6px;background:transparent;padding:0 15px;color:var(--ink);font-size:13px;font-weight:700}
+.ax .segment button.active{background:#fff}
+.ax .saved-toggle{background:#fff}
+.ax .saved-toggle.active{background:#a94331;color:#fff}
+.ax .filters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;border-radius:12px;background:#fff;padding:16px}
+.ax .result-line{display:flex;justify-content:space-between;align-items:center;margin:14px 0;color:var(--text);font-size:14px}
+.ax .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.ax .trip{display:flex;flex-direction:column;overflow:hidden;border-radius:14px;background:#fff}
+.ax .trip-photo{position:relative;height:220px;background:var(--rule)}
+.ax .trip-photo>a{display:block;width:100%;height:100%}
+.ax .trip-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.ax .badge{position:absolute;top:12px;left:12px;border-radius:5px;background:#fffffff0;padding:6px 9px;color:#66727e;font-size:11px;font-weight:700}
+.ax .badge.good{background:var(--pine);color:#fff}
+.ax .photo-actions{position:absolute;top:10px;right:10px;display:flex;gap:6px}
+.ax .photo-actions button{width:40px;height:40px;border:0;border-radius:50%;background:#fff;color:var(--ink);font-size:19px}
+.ax .photo-actions button.saved{color:#a94331}
+.ax .alt-tag{position:absolute;bottom:0;left:0;max-width:92%;border-radius:0 12px 0 0;background:#fff;padding:9px 16px 4px;font:700 14px var(--display)}
+.ax .trip-body{display:flex;flex:1;flex-direction:column;padding:14px 18px 16px}
+.ax .where{margin:0;color:var(--pine);font-size:13px;font-weight:700}
+.ax .trip h3{margin:5px 0 8px;font-size:21px;line-height:1.2}
+.ax .summary{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0;color:var(--text);font-size:14px}
+.ax .grade{display:flex;align-items:center;gap:9px;margin:14px 0;font-size:13px}
+.ax .grade>span:last-child{margin-left:auto;color:var(--text)}
+.ax .bars{display:flex;align-items:flex-end;gap:3px}
+.ax .bars i{width:6px;height:8px;background:var(--rule)}
+.ax .bars i:nth-child(2){height:12px}.ax .bars i:nth-child(3){height:16px}
+.ax .bars i.fill{background:var(--pine)}
+.ax .facts{margin:0 0 14px}
+.ax .facts div,.ax .receipt div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--rule);padding:8px 0;font-size:13px}
+.ax dt{color:var(--text)}
+.ax dd{margin:0;text-align:right;font-weight:700}
+.ax .trip-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto;border-top:2px solid var(--ink);padding-top:13px}
+.ax .price{display:grid}.ax .price strong{font:800 23px var(--display)}.ax .price small{color:var(--text);font-size:12px}
+.ax .compare-check{display:flex;align-items:center;gap:7px;margin-top:12px;font-size:13px;cursor:pointer}
+.ax .compare-check input,.ax .checklist input{width:18px;height:18px;accent-color:var(--pine)}
+.ax .empty{border:2px dashed var(--rule);border-radius:14px;padding:40px 20px;text-align:center}
+
+.ax .reviews{background:#fff}
+.ax .review-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.ax .review{border-radius:12px;background:var(--ice);padding:20px}
+.ax .review-top{display:flex;justify-content:space-between;align-items:center}
+.ax .stars{color:#a97c10;letter-spacing:2px}
+.ax .tag{border-radius:5px;background:#fff;padding:4px 8px;font-size:11px;font-weight:700}
+.ax .review blockquote{margin:14px 0;font:500 19px/1.45 var(--display)}
+.ax .review-photo{width:100%;max-height:190px;object-fit:cover;border-radius:8px}
+.ax .author{display:grid;margin:0;font-size:13px}.ax .author span{color:var(--text)}
+.ax .safety{background:var(--pine);color:#fff}
+.ax .safety .head p{color:#d6e5df}
+.ax .safety-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+.ax .safety-grid article{border-top:3px solid var(--brass);padding-top:14px}
+.ax .safety-grid h3{font-size:19px}
+.ax .safety-grid p{margin:8px 0 0;color:#d6e5df;font-size:14px}
+.ax .safety-note{margin:28px 0 0;border-radius:8px;background:#ffffff14;padding:15px 18px;font-size:14px}
+.ax .faq-wrap{display:grid;grid-template-columns:1fr 2fr;gap:40px;align-items:start}
+.ax .faq details{border-bottom:1px solid var(--rule)}
+.ax .faq summary{padding:16px 0;font:700 17px var(--display)}
+.ax .faq details p{margin:0 0 16px;color:var(--text)}
+
+.ax .compare-tray{position:fixed;z-index:25;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);border-radius:12px;background:var(--ink);padding:10px 12px 10px 18px;color:#fff;box-shadow:0 14px 40px #06111f55;font-size:14px}
+.ax .overlay{position:fixed;z-index:1000;inset:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background:#06111fcc;padding:14px}
+.ax .sheet{position:relative;width:min(1120px,100%);max-height:94vh;overflow:auto;border-radius:16px;background:var(--ice)}
+.ax .close{position:absolute;z-index:3;top:14px;right:14px;width:42px;height:42px;border:0;border-radius:50%;background:#fff;color:var(--ink);font-size:26px;box-shadow:0 3px 12px #0003}
+.ax .compare-sheet{padding:26px}
+.ax .table-scroll{overflow-x:auto;margin-top:18px}
+.ax table{width:100%;min-width:580px;border-collapse:collapse;table-layout:fixed;background:#fff}
+.ax th,.ax td{border:1px solid var(--rule);padding:11px;text-align:left;vertical-align:top;font-size:13px}
+.ax .label-col{width:150px}
+.ax thead th{font:700 15px/1.3 var(--display)}
+.ax thead img{display:block;width:100%;height:110px;margin-bottom:9px;object-fit:cover;border-radius:6px}
+.ax .detail-hero{position:relative;height:clamp(240px,34vw,370px)}
+.ax .detail-hero img{width:100%;height:100%;object-fit:cover}
+.ax .detail-title{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#06111fe6);padding:60px 26px 18px;color:#fff}
+.ax .detail-title p{margin:0;font-size:14px}
+.ax .detail-title h2{font-size:clamp(26px,4vw,42px);line-height:1.08;color:#fff}
+.ax .thumbs{display:flex;align-items:center;gap:8px;background:var(--ink);padding:10px 26px}
+.ax .thumbs button{width:76px;height:50px;overflow:hidden;border:2px solid transparent;border-radius:6px;padding:0;background:none}
+.ax .thumbs button.active{border-color:var(--brass)}
+.ax .thumbs img{width:100%;height:100%;object-fit:cover}
+.ax .jump{display:none;margin-left:auto}
+.ax .detail-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start;padding:24px 26px 28px}
+.ax .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin:0;overflow:hidden;border-radius:10px;background:var(--rule)}
+.ax .stats div{background:#fff;padding:12px}.ax .stats dt{font-size:12px}.ax .stats dd{margin-top:4px;text-align:left;font:700 15px/1.3 var(--display)}
+.ax .season{margin-top:14px;border-radius:10px;background:#fff;padding:15px}
+.ax .season h4{font-size:15px}
+.ax .season ol{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin:11px 0 8px;padding:0;list-style:none}
+.ax .season li{border-radius:4px;background:var(--ice);padding:9px 0;text-align:center;font-size:11px;color:#66727e}
+.ax .season li.good{background:var(--pine);color:#fff;font-weight:700}
+.ax .season li.today{outline:3px solid var(--brass);outline-offset:-1px}
+.ax .season small,.ax .hint{color:var(--text);font-size:12px}
+.ax .tabs{display:flex;gap:4px;margin:22px 0 4px;border-bottom:2px solid var(--rule)}
+.ax .tabs button{margin-bottom:-2px;border:0;border-bottom:3px solid transparent;background:none;padding:12px 14px;color:var(--text);font-size:14px;font-weight:700}
+.ax .tabs button.active{border-bottom-color:var(--ink);color:var(--ink)}
+.ax .panel h3{margin:20px 0 9px;font-size:21px}
+.ax .panel>p{color:var(--text)}
+.ax .history{border-radius:12px;background:var(--ink);padding:2px 20px 8px;color:#e1eaee}.ax .history h3{color:#fff}
+.ax .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.ax .cards article,.ax .emergency{border-radius:10px;background:#fff;padding:15px}
+.ax .cards p,.ax .emergency p{margin:6px 0 0;font-size:14px}
+.ax .route{margin:0;padding:0 0 0 6px;list-style:none}
+.ax .route li{position:relative;display:grid;gap:3px;border-left:2px dashed var(--pine);padding:0 0 18px 22px;font-size:14px}
+.ax .route li:before{content:'';position:absolute;left:-7px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--pine)}
+.ax .route li:last-child{border-color:transparent}.ax .route li:last-child:before{background:var(--brass)}
+.ax .route span{color:var(--text);line-height:1.55}
+.ax .packed{margin:0 0 6px;font-size:13px}
+.ax progress{width:100%;height:8px;accent-color:var(--pine)}
+.ax .checklist{display:grid;gap:6px;padding:0;list-style:none}
+.ax .checklist label{display:flex;gap:11px;align-items:center;border-radius:8px;background:#fff;padding:11px 13px;font-size:14px;cursor:pointer}
+.ax .checklist input:checked+span{text-decoration:line-through;color:#66727e}
+.ax .emergency{border-left:4px solid #a94331}
+.ax .panel .review{margin-bottom:10px;background:#fff}
+.ax .rating{display:flex;gap:4px;margin-bottom:10px}
+.ax .rating button{border:0;background:none;padding:0 3px;color:#b9c3c9;font-size:28px}.ax .rating button.active{color:#a97c10}
+.ax .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ax .field{display:grid;gap:5px;margin:0 0 10px;font-size:13px;font-weight:700}
+.ax .field :is(input,textarea){box-sizing:border-box;width:100%;min-width:0;min-height:44px;border:1px solid var(--rule);border-radius:6px;background:#fff;padding:9px 10px;font-family:inherit;font-size:14px;color:var(--ink)}
+.ax .booking{position:sticky;top:14px;border-top:5px solid var(--brass);border-radius:12px;background:#fff;padding:20px}
+.ax .booking h3{font-size:22px}
+.ax .price-line{margin:8px 0 14px;color:var(--text)}.ax .price-line strong{color:var(--ink);font:800 28px var(--display)}
+.ax .quick-dates{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.ax .quick-dates button{border:1px solid var(--rule);border-radius:6px;background:#fff;padding:8px 10px;color:var(--ink);font-size:12px}
+.ax .quick-dates button.active{border-color:var(--ink);background:var(--ink);color:#fff}
+.ax .warning{margin:0 0 12px;border-radius:7px;background:#fff1cf;padding:10px;font-size:13px}
+.ax .receipt{margin:4px 0 8px}
+.ax .receipt .saving :is(dt,dd){color:var(--pine)}
+.ax .receipt .total{border-top:2px solid var(--ink)}.ax .receipt .total dd{font:800 22px var(--display)}
+.ax .full{width:100%}
+.ax .notice{color:var(--pine);font-size:13px}
+.ax .toast{position:fixed;z-index:1100;right:20px;bottom:20px;max-width:min(440px,calc(100vw - 40px));border-radius:9px;background:var(--ink);padding:14px 18px;color:#fff;font-size:13px;overflow-wrap:anywhere}
+@media(max-width:1050px){.ax .way-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule)}.ax .way{border:0}.ax .filters{grid-template-columns:repeat(3,minmax(0,1fr))}.ax .safety-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.ax .hero-top,.ax .faq-wrap{grid-template-columns:minmax(0,1fr);gap:26px}.ax .grid,.ax .review-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ax .detail-layout{grid-template-columns:minmax(0,1fr)}.ax .booking{position:static}.ax .jump{display:inline-flex}}
+@media(max-width:650px){.ax .ax-hero{padding-top:40px}.ax .head{flex-direction:column;align-items:start;gap:8px}.ax .finder,.ax .grid,.ax .review-grid,.ax .safety-grid,.ax .paths,.ax .two,.ax .cards{grid-template-columns:minmax(0,1fr)}.ax .filters{grid-template-columns:repeat(2,minmax(0,1fr))}.ax .way-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ax .photos{grid-template-columns:1fr 1fr}.ax .photos figure{height:140px}.ax .photos figure:first-child{grid-column:1/-1;height:190px}.ax .ridge-chart{gap:2px;height:150px}.ax .peak span{clip-path:none}.ax .ridge-readout{flex-wrap:wrap;gap:10px}.ax .ridge-readout div{flex-basis:100%}.ax .overlay{padding:6px}.ax .detail-layout{padding:16px}.ax .thumbs{padding:10px 16px;flex-wrap:wrap}.ax .thumbs button{width:58px;height:42px}.ax .stats{grid-template-columns:1fr 1fr}.ax .season ol{grid-template-columns:repeat(6,minmax(0,1fr))}.ax .compare-tray{flex-wrap:wrap}}
+
+.ax .subnav{position:sticky;top:0;z-index:30;background:var(--ink);color:#fff;box-shadow:0 2px 14px #06111f40}
+.ax .subnav .container{display:flex;align-items:center;gap:6px;overflow-x:auto;padding-block:8px;scrollbar-width:none;-ms-overflow-style:none}
+.ax .subnav .container::-webkit-scrollbar{display:none}
+.ax .subnav a{display:inline-flex;flex:0 0 auto;align-items:center;gap:6px;white-space:nowrap;border-radius:6px;padding:10px 14px;color:#cbd8de;font-size:14px;font-weight:700;text-decoration:none}
+.ax .subnav a:hover{background:#ffffff1a;color:#fff}
+.ax .subnav a.active{background:var(--brass);color:var(--ink)}
+.ax .subnav .count{border-radius:10px;background:#ffffff26;padding:1px 7px;font-size:11px}
+.ax .subnav a.active .count{background:#0b1d3622}
+.ax .subnav .spacer{flex:1}
+.ax .page-head{background:linear-gradient(180deg,#0b1d36f2,#153b3af5);padding:44px 0 34px;color:#fff}
+.ax .page-head h1{font-size:clamp(34px,5vw,56px);font-weight:800;line-height:1.02;color:#fff}
+.ax .page-head p{max-width:620px;margin:12px 0 0;color:#d3dfe3;font-size:16px}
+.ax .crumbs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:0;list-style:none;font-size:13px;color:#a9bfc6}
+.ax .crumbs a{color:#d3dfe3}
+.ax .crumbs li+li:before{content:'/';margin-right:8px;opacity:.6}
+.ax .page{padding:36px 0 64px}
+.ax .page.tight{padding-top:24px}
+.ax .hub-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.ax .hub-links a{display:grid;gap:4px;border-radius:12px;background:#fff;padding:18px 20px;color:var(--ink);text-decoration:none;border-top:4px solid var(--brass)}
+.ax .hub-links a:hover{background:var(--ice)}
+.ax .hub-links b{font:700 18px var(--display)}
+.ax .hub-links span{color:var(--text);font-size:14px}
+.ax .featured{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.ax .more-row{display:flex;justify-content:center;margin-top:26px}
+.ax .detail-page .detail-hero{border-radius:16px;overflow:hidden}
+.ax .detail-page .thumbs{border-radius:0 0 16px 16px;margin-bottom:6px}
+.ax .detail-page .detail-layout{padding:24px 0 0}
+.ax .detail-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.ax .detail-actions .btn{min-height:40px}
+.ax .btn-line{border:2px solid var(--ink);background:transparent;color:var(--ink)}
+.ax .btn-line.on{background:#a94331;border-color:#a94331;color:#fff}
+.ax .tabs a{margin-bottom:-2px;border-bottom:3px solid transparent;padding:12px 14px;color:var(--text);font-size:14px;font-weight:700;text-decoration:none}
+.ax .tabs a.active{border-bottom-color:var(--ink);color:var(--ink)}
+.ax .related{margin-top:44px}
+.ax .related h2{font-size:26px;margin-bottom:16px}
+.ax .book-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start}
+.ax .book-grid .booking{position:sticky;top:70px}
+.ax .book-summary{overflow:hidden;border-radius:14px;background:#fff}
+.ax .book-summary img{width:100%;height:220px;object-fit:cover}
+.ax .book-summary div{padding:16px 18px}
+.ax .book-summary h2{font-size:24px}
+.ax .steps{display:flex;gap:8px;margin:0 0 22px;padding:0;list-style:none;font-size:13px;font-weight:700}
+.ax .steps li{flex:1;border-top:4px solid var(--rule);padding-top:8px;color:var(--text)}
+.ax .steps li.done{border-color:var(--pine);color:var(--ink)}
+.ax .compare-page table{min-width:640px}
+.ax .compare-empty,.ax .state-card{border:2px dashed var(--rule);border-radius:14px;background:#fff;padding:44px 22px;text-align:center}
+.ax .state-card p{margin:8px auto 18px;max-width:460px;color:var(--text)}
+.ax .not-found{max-width:520px;margin:40px auto;text-align:center}
+.ax .tray-hold{height:76px}
+.ax .saved-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}
+.ax .reviews-page .review-filter{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.ax .reviews-page .review-filter button{border:1px solid var(--rule);border-radius:999px;background:#fff;padding:8px 14px;color:var(--ink);font-size:13px;font-weight:700}
+.ax .reviews-page .review-filter button.active{border-color:var(--ink);background:var(--ink);color:#fff}
+.ax .safety-page .safety-grid article{border-top-color:var(--brass)}
+.ax .page .safety{border-radius:16px;padding:32px 28px}
+@media(max-width:1050px){.ax .hub-links{grid-template-columns:1fr 1fr}.ax .featured{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.ax .book-grid{grid-template-columns:minmax(0,1fr)}.ax .book-grid .booking{position:static}}
+@media(max-width:650px){.ax .hub-links,.ax .featured{grid-template-columns:minmax(0,1fr)}.ax .page-head{padding:30px 0 24px}.ax .steps{font-size:12px}}
+
+@media(prefers-reduced-motion:reduce){.ax *{transition:none!important}}
+`;
+
+
+// ============================================================
+// TRIP CARD
+// ============================================================
+/** One trip card. Styling comes from the shared `.ax` stylesheet loaded by the shell. */
+@Component({
+  standalone: true,
+  selector: 'app-trip-card',
+  imports: [CommonModule, RouterLink],
+  template: `
+    <article class="trip">
+      <div class="trip-photo">
+        <a [routerLink]="store.tripLink(place)" [attr.aria-label]="'Open ' + place.name">
+          <img [src]="place.gallery[0].src" [alt]="place.gallery[0].alt" loading="lazy">
+        </a>
+        <span class="badge" [class.good]="store.inSeason(place, store.focusMonth())">{{ store.inSeason(place, store.focusMonth()) ? 'Good in ' + store.months[store.focusMonth()] : 'Off season in ' + store.months[store.focusMonth()] }}</span>
+        <div class="photo-actions">
+          <button type="button" [class.saved]="store.isWishlisted(place)" (click)="store.toggleWishlist(place)" [attr.aria-label]="(store.isWishlisted(place) ? 'Remove ' : 'Save ') + place.name">{{ store.isWishlisted(place) ? '♥' : '♡' }}</button>
+          <button type="button" (click)="store.shareAdventure(place)" [attr.aria-label]="'Share ' + place.name">↗</button>
+        </div>
+        <span class="alt-tag">{{ place.altitude }}</span>
+      </div>
+      <div class="trip-body">
+        <p class="where">{{ place.region }}, {{ place.country || 'India' }}</p>
+        <h3><a [routerLink]="store.tripLink(place)" style="color:inherit;text-decoration:none">{{ place.name }}</a></h3>
+        <p class="summary">{{ store.paragraphs(place.brief)[0] }}</p>
+        <div class="grade">
+          <span class="bars" aria-hidden="true"><i *ngFor="let n of [1,2,3]" [class.fill]="n <= store.gradeLevel(place)"></i></span>
+          <b>{{ place.difficulty }}</b><span>{{ store.fitnessLevel(place) }} fitness</span>
+        </div>
+        <dl class="facts">
+          <div><dt>Duration</dt><dd>{{ place.duration }}</dd></div>
+          <div><dt>Best season</dt><dd>{{ place.bestSeason }}</dd></div>
+          <div><dt>Guide</dt><dd>{{ store.guideInfo(place) }}</dd></div>
+        </dl>
+        <div class="trip-foot">
+          <div class="price"><strong>₹{{ place.price | number }}</strong><small>per person</small></div>
+          <a class="btn btn-gold" [routerLink]="store.tripLink(place)">View trip</a>
+        </div>
+        <label class="compare-check" *ngIf="showCompare"><input type="checkbox" [checked]="store.isCompared(place)" [disabled]="!store.isCompared(place) && store.compareNames().length >= 3" (change)="store.toggleCompare(place)"> Compare</label>
+      </div>
+    </article>
+  `
+})
+export class TripCardComponent {
+  readonly store = inject(AdventuresStore);
+  @Input({ required: true }) place!: AdventurePlace;
+  @Input() showCompare = true;
+}
+
+
+// ============================================================
+// SHELL (sub-nav + outlet)
+// ============================================================
+/**
+ * Layout for every /adventure/* page: shared sub-navigation, the page outlet,
+ * the compare tray and the share toast. Styles are unencapsulated (all scoped
+ * under `.ax`) so every child page can use the same design tokens.
+ */
+@Component({
+  standalone: true,
+  selector: 'app-adventures-shell',
+  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
+  encapsulation: ViewEncapsulation.None,
+  template: `
+    <div class="ax">
+      <nav class="subnav" aria-label="Adventure sections">
+        <div class="container">
+          <a routerLink="/adventure" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Overview</a>
+          <a routerLink="/adventure/trips" routerLinkActive="active">All trips</a>
+          <a routerLink="/adventure/saved" routerLinkActive="active">Saved <span class="count">{{ store.wishlistedPlaces().length }}</span></a>
+          <a routerLink="/adventure/compare" routerLinkActive="active">Compare <span class="count">{{ store.compareNames().length }}</span></a>
+          <a routerLink="/adventure/reviews" routerLinkActive="active">Reviews</a>
+          <a routerLink="/adventure/safety" routerLinkActive="active">Safety &amp; FAQ</a>
+          <span class="spacer"></span>
+          <a routerLink="/adventure/treks">Guided treks</a>
+          <a routerLink="/adventure/water-wildlife">Water &amp; wildlife</a>
+        </div>
+      </nav>
+
+      <router-outlet></router-outlet>
+
+      <div class="compare-tray" *ngIf="store.compareNames().length && !onComparePage">
+        <span><b>{{ store.compareNames().length }} of 3</b> selected to compare</span>
+        <button type="button" class="link" (click)="store.compareNames.set([])">Clear</button>
+        <a class="btn btn-gold" [routerLink]="store.compareNames().length < 2 ? null : '/adventure/compare'" [attr.aria-disabled]="store.compareNames().length < 2">
+          {{ store.compareNames().length < 2 ? 'Pick one more' : 'Compare trips' }}
+        </a>
+      </div>
+
+      <div class="toast" *ngIf="store.shareFeedback()" role="status" aria-live="polite">{{ store.shareFeedback() }}</div>
+      <div class="toast" *ngIf="store.storageNotice()" role="status" aria-live="polite">{{ store.storageNotice() }}</div>
+    </div>
+  `,
+  styles: [AX_FONT_IMPORT + AX_STYLES]
+})
+export class AdventuresShellComponent {
+  readonly store = inject(AdventuresStore);
+  private readonly router = inject(Router);
+  onComparePage = this.router.url.startsWith('/adventure/compare');
+
+  constructor() {
+    this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe((event) => {
+      this.onComparePage = (event as NavigationEnd).urlAfterRedirects.startsWith('/adventure/compare');
+      // Each new page starts at the top, like a normal site.
+      window.scrollTo({ top: 0 });
+    });
+  }
+}
+
+
+// ============================================================
+// PAGE: hub
+// ============================================================
+/** /adventure — the landing page. Everything deeper lives on its own page. */
+@Component({
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterLink, TripCardComponent],
+  template: `
+    <header class="ax-hero">
+      <div class="container">
+        <div class="hero-top">
+          <div>
+            <h1>Pick your altitude.</h1>
+            <p>Guided treks, rivers, reefs, wildlife and heritage walks across India, Nepal, Bhutan and Sri Lanka, from the shoreline to high mountain passes.</p>
+          </div>
+          <form class="finder" (submit)="$event.preventDefault(); search()">
+            <label>Where or what<input type="search" name="query" [(ngModel)]="store.query" placeholder="Try Spiti, rafting or temple"></label>
+            <label>When are you going?
+              <select name="month" [(ngModel)]="store.month">
+                <option value="Any">Any month</option>
+                <option *ngFor="let name of store.months; let i = index" [value]="'' + i">{{ name }}</option>
+              </select>
+            </label>
+            <button class="btn btn-gold" type="submit">Show {{ store.filteredPlaces().length }} trips</button>
+          </form>
+        </div>
+
+        <section class="ridge" aria-label="Trips arranged by highest elevation">
+          <div class="ridge-head">
+            <h2>Every trip, by highest point</h2>
+            <span class="key"><i></i> Best season includes {{ store.months[store.currentMonth] }}</span>
+          </div>
+          <div class="ridge-chart">
+            <button type="button" class="peak" *ngFor="let place of store.ridgePlaces" [class.now]="store.inSeason(place, store.currentMonth)" [class.on]="store.peak().name === place.name" (mouseenter)="store.peak.set(place)" (focus)="store.peak.set(place)" (click)="store.peak.set(place)" [attr.aria-label]="place.name + ', ' + place.altitude">
+              <span [style.height.%]="store.peakHeight(place)"></span>
+            </button>
+          </div>
+          <div class="ridge-readout">
+            <strong class="metres">{{ store.elevation(store.peak()) | number }} m</strong>
+            <div><b>{{ store.peak().name }}</b><span>{{ store.peak().region }}, {{ store.peak().country || 'India' }}. {{ store.peak().duration }}, from ₹{{ store.peak().price | number }}</span></div>
+            <a class="btn btn-light" [routerLink]="store.tripLink(store.peak())">View this trip</a>
+          </div>
+          <p class="ridge-note">Select a bar to preview a trip. Balloon flight height and bungee drop are not ground elevations, so those trips appear only on the All trips page.</p>
+        </section>
+      </div>
+    </header>
+
+    <section class="ways">
+      <div class="container">
+        <div class="head"><h2>Choose your kind of thrill</h2><p>An adventure tour pairs active exploration with local knowledge and careful safety planning.</p></div>
+        <div class="way-grid">
+          <button type="button" class="way" *ngFor="let way of ways" (click)="browseWay(way.name)">
+            <span class="way-icon" aria-hidden="true">{{ way.icon }}</span>
+            <b>{{ way.name }}</b>
+            <small>{{ way.activities }}</small>
+            <em>{{ store.wayCount(way.name) }} trips</em>
+          </button>
+        </div>
+        <div class="photos" aria-label="Adventure inspiration gallery">
+          <figure *ngFor="let photo of gallery">
+            <img [src]="photo.src" [alt]="photo.alt" loading="lazy">
+            <figcaption>{{ photo.caption }}</figcaption>
+          </figure>
+        </div>
+        <nav class="paths" aria-label="Adventure guides">
+          <a routerLink="/adventure/treks"><b>Guided treks</b><span>Choose a trail and plan a guided hike.</span></a>
+          <a routerLink="/adventure/water-wildlife"><b>Water and wildlife</b><span>Explore responsible outdoor experiences.</span></a>
+        </nav>
+      </div>
+    </section>
+
+    <section class="trips">
+      <div class="container">
+        <div class="head"><h2>Good to go in {{ store.months[store.currentMonth] }}</h2><p>Trips whose best season includes this month. Prices and entry rules are previews.</p></div>
+        <div class="featured">
+          <app-trip-card *ngFor="let place of featured()" [place]="place" [showCompare]="false"></app-trip-card>
+        </div>
+        <div class="more-row"><a class="btn btn-gold" routerLink="/adventure/trips">Browse all {{ store.places.length }} trips</a></div>
+
+        <div class="hub-links" aria-label="More adventure pages">
+          <a routerLink="/adventure/saved"><b>Saved trips</b><span>{{ store.wishlistedPlaces().length }} saved in this browser.</span></a>
+          <a routerLink="/adventure/compare"><b>Compare trips</b><span>Put up to three side by side.</span></a>
+          <a routerLink="/adventure/reviews"><b>Notes from the trail</b><span>Read what guests said.</span></a>
+          <a routerLink="/adventure/safety"><b>Safety and FAQ</b><span>Know before you book.</span></a>
+        </div>
+      </div>
+    </section>
+  `
+})
+export class AdventuresHubPage {
+  readonly store = inject(AdventuresStore);
+  private readonly router = inject(Router);
+  readonly ways = adventureWays;
+  readonly gallery = inspirationGallery;
+
+  featured(): AdventurePlace[] {
+    const now = this.store.places.filter((place) => this.store.inSeason(place, this.store.currentMonth));
+    return (now.length >= 3 ? now : this.store.places).slice(0, 3);
+  }
+
+  search(): void {
+    this.router.navigate(['/adventure/trips']);
+  }
+
+  browseWay(name: string): void {
+    this.store.resetFilters();
+    this.store.category = name;
+    this.router.navigate(['/adventure/trips']);
+  }
+}
+
+
+// ============================================================
+// PAGE: all trips
+// ============================================================
+/** /adventure/trips — search, filter and sort every trip. */
+@Component({
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterLink, TripCardComponent],
+  template: `
+    <header class="page-head">
+      <div class="container">
+        <ol class="crumbs"><li><a routerLink="/adventure">Adventures</a></li><li aria-current="page">All trips</li></ol>
+        <h1>Find your next story</h1>
+        <p>Trip prices and entry rules are previews. Confirm current details with official sources before travel.</p>
+      </div>
+    </header>
+
+    <section class="page trips tight">
+      <div class="container">
+        <div class="toolbar">
+          <div class="segment" role="group" aria-label="Choose destination scope">
+            <button *ngFor="let scope of scopes" type="button" [class.active]="store.destinationScope === scope.value" [attr.aria-pressed]="store.destinationScope === scope.value" (click)="store.setDestinationScope(scope.value)">{{ scope.label }}</button>
+          </div>
+          <button type="button" class="saved-toggle" [class.active]="store.savedOnly" [attr.aria-pressed]="store.savedOnly" (click)="store.savedOnly = !store.savedOnly">♥ Saved only ({{ store.wishlistedPlaces().length }})</button>
+        </div>
+
+        <div class="segment" style="margin-bottom:12px" role="group" aria-label="Kind of adventure">
+          <button type="button" [class.active]="store.category === 'All'" [attr.aria-pressed]="store.category === 'All'" (click)="store.category = 'All'">Every kind</button>
+          <button type="button" *ngFor="let way of ways" [class.active]="store.category === way.name" [attr.aria-pressed]="store.category === way.name" (click)="store.category = way.name">{{ way.icon }} {{ way.name.replace(' Adventures', '') }} ({{ store.wayCount(way.name) }})</button>
+        </div>
+
+        <div class="filters">
+          <label>Where or what<input type="search" [(ngModel)]="store.query" name="query" placeholder="Spiti, rafting…"></label>
+          <label>When
+            <select [(ngModel)]="store.month" name="month"><option value="Any">Any month</option><option *ngFor="let name of store.months; let i = index" [value]="'' + i">{{ name }}</option></select>
+          </label>
+          <label>State or region
+            <select [(ngModel)]="store.location" name="location"><option value="All">All</option><option *ngFor="let region of store.availableRegions()" [value]="region">{{ region }}</option></select>
+          </label>
+          <label>Difficulty
+            <select [(ngModel)]="store.difficulty" name="difficulty"><option value="All">All levels</option><option>Easy</option><option>Moderate</option><option>Challenging</option></select>
+          </label>
+          <label>Fitness
+            <select [(ngModel)]="store.fitness" name="fitness"><option value="Any">Any</option><option>Low</option><option>Moderate</option><option>High</option></select>
+          </label>
+          <label>Duration
+            <select [(ngModel)]="store.duration" name="duration"><option value="Any">Any</option><option value="short">1–2 days</option><option value="long">3+ days</option></select>
+          </label>
+          <label>Budget per person
+            <select [(ngModel)]="store.budget" name="budget"><option value="Any">Any</option><option value="under">Under ₹5,000</option><option value="over">₹5,000 and above</option></select>
+          </label>
+          <label>Sort by
+            <select [(ngModel)]="store.sortBy" name="sortBy"><option value="featured">Featured</option><option value="priceLow">Price: low to high</option><option value="priceHigh">Price: high to low</option><option value="altitude">Highest first</option><option value="shortest">Shortest first</option></select>
+          </label>
+        </div>
+
+        <div class="result-line">
+          <span role="status"><b>{{ store.filteredPlaces().length }}</b> of {{ store.places.length }} trips</span>
+          <button type="button" class="link" *ngIf="store.hasFilters()" (click)="store.resetFilters()">Clear all filters</button>
+        </div>
+
+        <div class="grid">
+          <app-trip-card *ngFor="let place of store.filteredPlaces(); trackBy: store.trackByName" [place]="place"></app-trip-card>
+        </div>
+
+        <div class="empty" *ngIf="store.filteredPlaces().length === 0">
+          <h3>No trips match these filters</h3>
+          <p>Try another month or region, or start over.</p>
+          <button type="button" class="btn btn-gold" (click)="store.resetFilters()">Clear all filters</button>
+        </div>
+        <div class="tray-hold" *ngIf="store.compareNames().length"></div>
+      </div>
+    </section>
+  `
+})
+export class AdventuresTripsPage {
+  readonly store = inject(AdventuresStore);
+  readonly ways = adventureWays;
+  readonly scopes = destinationScopes;
+}
+
+
+// ============================================================
+// PAGE: trip detail (overview / plan / reviews)
+// ============================================================
+/**
+ * /adventure/trips/:slug            → overview
+ * /adventure/trips/:slug/plan       → getting there + packing
+ * /adventure/trips/:slug/reviews    → reviews
+ * (the tab comes from route data, so each tab is a real, shareable URL)
+ */
+@Component({
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterLink, TripCardComponent],
+  template: `
+    <ng-container *ngIf="place() as place; else missing">
+      <header class="page-head">
+        <div class="container">
+          <ol class="crumbs">
+            <li><a routerLink="/adventure">Adventures</a></li>
+            <li><a routerLink="/adventure/trips">All trips</a></li>
+            <li aria-current="page">{{ place.name }}</li>
+          </ol>
+          <h1>{{ place.name }}</h1>
+          <p>{{ place.category }} in {{ place.region }}, {{ place.country || 'India' }}</p>
+          <div class="detail-actions">
+            <a class="btn btn-gold" [routerLink]="store.bookLink(place)">Book from ₹{{ place.price | number }}</a>
+            <button type="button" class="btn btn-line" style="color:#fff;border-color:#fff" [class.on]="store.isWishlisted(place)" (click)="store.toggleWishlist(place)">{{ store.isWishlisted(place) ? '♥ Saved' : '♡ Save' }}</button>
+            <button type="button" class="btn btn-line" style="color:#fff;border-color:#fff" (click)="store.shareAdventure(place)">↗ Share</button>
+            <button type="button" class="btn btn-line" style="color:#fff;border-color:#fff" [disabled]="!store.isCompared(place) && store.compareNames().length >= 3" (click)="store.toggleCompare(place)">{{ store.isCompared(place) ? '✓ In compare' : '+ Compare' }}</button>
+          </div>
+        </div>
+      </header>
+
+      <section class="page tight detail-page">
+        <div class="container">
+          <div class="detail-hero">
+            <img [src]="place.gallery[activeImage()].src" [alt]="place.gallery[activeImage()].alt">
+          </div>
+          <div class="thumbs" aria-label="Destination photo gallery">
+            <button type="button" *ngFor="let photo of place.gallery; let i = index" [class.active]="activeImage() === i" (click)="activeImage.set(i)" [attr.aria-label]="'Show photo ' + (i + 1) + ' of ' + place.name"><img [src]="photo.src" [alt]="photo.alt" loading="lazy"></button>
+            <a class="btn btn-gold jump" [routerLink]="store.bookLink(place)">Go to booking</a>
+          </div>
+
+          <div class="detail-layout">
+            <div class="info">
+              <dl class="stats">
+                <div><dt>Altitude</dt><dd>{{ place.altitude }}</dd></div>
+                <div><dt>Duration</dt><dd>{{ place.duration }}</dd></div>
+                <div><dt>Difficulty</dt><dd>{{ place.difficulty }}</dd></div>
+                <div><dt>Fitness</dt><dd>{{ store.fitnessLevel(place) }}</dd></div>
+              </dl>
+
+              <div class="season">
+                <h4>Best season: {{ place.bestSeason }}</h4>
+                <ol><li *ngFor="let name of store.months; let i = index" [class.good]="store.inSeason(place, i)" [class.today]="i === store.currentMonth" [attr.aria-label]="name + (store.inSeason(place, i) ? ', recommended' : ', not recommended')">{{ name.slice(0, 3) }}</li></ol>
+                <small>Green months are recommended. The outlined month is the current one.</small>
+              </div>
+
+              <nav class="tabs" aria-label="Trip information">
+                <a [routerLink]="store.tripLink(place)" [class.active]="tab() === 'overview'" [attr.aria-current]="tab() === 'overview' ? 'page' : null">Overview</a>
+                <a [routerLink]="[ '/adventure', 'trips', store.slugOf(place), 'plan' ]" [class.active]="tab() === 'plan'" [attr.aria-current]="tab() === 'plan' ? 'page' : null">Plan and pack</a>
+                <a [routerLink]="[ '/adventure', 'trips', store.slugOf(place), 'reviews' ]" [class.active]="tab() === 'reviews'" [attr.aria-current]="tab() === 'reviews' ? 'page' : null">Reviews ({{ store.reviewsFor(place).length }})</a>
+              </nav>
+
+              <div *ngIf="tab() === 'overview'" class="panel">
+                <h3>What makes this place special</h3>
+                <p *ngFor="let paragraph of store.paragraphs(place.brief)">{{ paragraph }}</p>
+                <div class="history"><h3>History of the place</h3><p>{{ place.history }}</p></div>
+                <div class="cards">
+                  <article><h4>Guide</h4><p>{{ store.guideInfo(place) }}</p></article>
+                  <article><h4>Meals</h4><p>{{ store.mealInfo(place) }}</p></article>
+                </div>
+              </div>
+
+              <div *ngIf="tab() === 'plan'" class="panel">
+                <h3>Getting there</h3>
+                <ol class="route">
+                  <li><b>Nearest airport</b><span>{{ place.travelPlanning.howToReach.airport }}</span></li>
+                  <li><b>Railway station</b><span>{{ place.travelPlanning.howToReach.railwayStation }}</span></li>
+                  <li><b>By road</b><span>{{ place.travelPlanning.howToReach.roadRoute }}</span></li>
+                  <li><b>Base camp</b><span>{{ place.travelPlanning.baseCamp }}</span></li>
+                </ol>
+                <h3>Permits and fitness</h3><p>{{ place.travelPlanning.permitsAndFitness }}</p>
+                <h3>Packing checklist</h3>
+                <p class="packed">{{ store.packedCount(place) }} of {{ place.travelPlanning.packingEssentials.length }} packed</p>
+                <progress [value]="store.packedCount(place)" [max]="place.travelPlanning.packingEssentials.length" aria-label="Packing progress"></progress>
+                <ul class="checklist"><li *ngFor="let item of place.travelPlanning.packingEssentials"><label><input type="checkbox" [checked]="store.isPacked(place, item)" (change)="store.togglePacked(place, item)"><span>{{ item }}</span></label></li></ul>
+                <div class="emergency"><h4>Safety and emergency</h4><p>Follow the guide’s briefing, activity rules and weather instructions. Emergency contact: <b>{{ place.emergencyContact || '112' }}</b><span *ngIf="(place.country || 'India') !== 'India' && !place.emergencyContact"> (India). Check the local emergency number for {{ place.country }} before you travel.</span></p></div>
+              </div>
+
+              <div *ngIf="tab() === 'reviews'" class="panel">
+                <h3>Reviews for this trip</h3>
+                <p *ngIf="store.reviewsFor(place).length === 0">No reviews yet. Share the first one below.</p>
+                <article class="review" *ngFor="let review of store.reviewsFor(place)">
+                  <div class="review-top"><span class="stars" role="img" [attr.aria-label]="review.rating + ' out of 5 stars'">{{ '★'.repeat(review.rating) }}{{ '☆'.repeat(5 - review.rating) }}</span><span class="tag">{{ review.createdAt ? 'Guest review' : 'Sample' }}</span></div>
+                  <blockquote>“{{ review.comment }}”</blockquote>
+                  <img class="review-photo" *ngIf="review.photo" [src]="review.photo" alt="Photo shared by an adventure guest">
+                  <p class="author"><span>{{ review.name }}</span></p>
+                </article>
+                <h3>Leave a review</h3>
+                <div class="rating" role="group" aria-label="Choose review rating"><button type="button" *ngFor="let rating of [1,2,3,4,5]" [class.active]="reviewRating >= rating" (click)="reviewRating = rating" [attr.aria-label]="rating + ' stars'">★</button></div>
+                <div class="two">
+                  <label class="field">Your name<input type="text" [(ngModel)]="reviewName" name="reviewName" maxlength="60" placeholder="Guest name"></label>
+                  <label class="field">Photo (under 2 MB)<input type="file" accept="image/*" (change)="onReviewPhotoSelected($event)"><small *ngIf="reviewPhoto()">Photo selected</small></label>
+                </div>
+                <label class="field">Review<textarea [(ngModel)]="reviewComment" name="reviewComment" rows="3" maxlength="500" placeholder="How was the adventure?"></textarea></label>
+                <button class="btn btn-gold" type="button" (click)="submitReview(place)">Post review</button>
+                <p class="notice" *ngIf="reviewNotice()" role="status">{{ reviewNotice() }}</p>
+              </div>
+            </div>
+
+            <aside class="booking">
+              <h3>Ready to go?</h3>
+              <p class="price-line"><strong>₹{{ place.price | number }}</strong> per person</p>
+              <p class="hint">Groups of 5 or more save 10%. Groups of 10 or more save 15%.</p>
+              <a class="btn btn-gold full" [routerLink]="store.bookLink(place)">Continue to booking</a>
+            </aside>
+          </div>
+
+          <section class="related">
+            <h2>More trips to consider</h2>
+            <div class="featured">
+              <app-trip-card *ngFor="let other of store.relatedTo(place)" [place]="other" [showCompare]="false"></app-trip-card>
+            </div>
+          </section>
+        </div>
+      </section>
+    </ng-container>
+
+    <ng-template #missing>
+      <section class="page"><div class="container"><div class="state-card not-found">
+        <h2>We couldn’t find that trip</h2>
+        <p>The link may be out of date. Browse the full list to find something similar.</p>
+        <a class="btn btn-gold" routerLink="/adventure/trips">Browse all trips</a>
+      </div></div></section>
+    </ng-template>
+  `
+})
+export class AdventuresTripDetailPage {
+  readonly store = inject(AdventuresStore);
+  private readonly route = inject(ActivatedRoute);
+
+  readonly place = signal<AdventurePlace | undefined>(undefined);
+  readonly tab = signal<DetailTab>('overview');
+  readonly activeImage = signal(0);
+  readonly reviewPhoto = signal('');
+  readonly reviewNotice = signal('');
+
+  reviewRating = 5;
+  reviewName = '';
+  reviewComment = '';
+
+  constructor() {
+    combineLatest([this.route.paramMap, this.route.data])
+      .pipe(takeUntilDestroyed(inject(DestroyRef)))
+      .subscribe(([params, data]) => {
+        const next = this.store.bySlug(params.get('slug'));
+        if (next !== this.place()) {
+          this.activeImage.set(0);
+          this.reviewNotice.set('');
+        }
+        this.place.set(next);
+        this.tab.set((data['tab'] as DetailTab) || 'overview');
+      });
+  }
+
+  onReviewPhotoSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      this.reviewNotice.set('Please choose a photo smaller than 2 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => this.reviewPhoto.set(String(reader.result));
+    reader.readAsDataURL(file);
+  }
+
+  submitReview(place: AdventurePlace): void {
+    const comment = this.reviewComment.trim();
+    if (!comment) {
+      this.reviewNotice.set('Please add a short review before posting.');
+      return;
+    }
+    this.store.addReview({
+      adventure: place.name,
+      rating: this.reviewRating,
+      name: this.reviewName.trim() || 'Adventure guest',
+      comment,
+      photo: this.reviewPhoto() || undefined,
+      createdAt: new Date().toISOString()
+    });
+    this.reviewComment = '';
+    this.reviewName = '';
+    this.reviewPhoto.set('');
+    this.reviewRating = 5;
+    this.reviewNotice.set('Thank you. Your guest review has been saved.');
+  }
+}
+
+
+// ============================================================
+// PAGE: booking
+// ============================================================
+/** /adventure/trips/:slug/book — traveller details, price summary and hand-off to checkout. */
+@Component({
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterLink],
+  template: `
+    <ng-container *ngIf="place() as place; else missing">
+      <header class="page-head">
+        <div class="container">
+          <ol class="crumbs">
+            <li><a routerLink="/adventure">Adventures</a></li>
+            <li><a routerLink="/adventure/trips">All trips</a></li>
+            <li><a [routerLink]="store.tripLink(place)">{{ place.name }}</a></li>
+            <li aria-current="page">Book</li>
+          </ol>
+          <h1>Book this adventure</h1>
+          <p>{{ place.name }} · {{ place.duration }} · {{ place.region }}</p>
+        </div>
+      </header>
+
+      <section class="page tight">
+        <div class="container">
+          <ol class="steps" aria-label="Booking steps">
+            <li class="done">1. Choose trip</li>
+            <li class="done">2. Traveller details</li>
+            <li>3. Demo checkout</li>
+          </ol>
+
+          <div class="book-grid">
+            <div class="book-summary">
+              <img [src]="place.gallery[0].src" [alt]="place.gallery[0].alt">
+              <div>
+                <h2>{{ place.name }}</h2>
+                <dl class="facts">
+                  <div><dt>Duration</dt><dd>{{ place.duration }}</dd></div>
+                  <div><dt>Best season</dt><dd>{{ place.bestSeason }}</dd></div>
+                  <div><dt>Difficulty</dt><dd>{{ place.difficulty }}</dd></div>
+                  <div><dt>Guide</dt><dd>{{ store.guideInfo(place) }}</dd></div>
+                  <div><dt>Meals</dt><dd>{{ store.mealInfo(place) }}</dd></div>
+                  <div><dt>Base camp</dt><dd>{{ place.travelPlanning.baseCamp }}</dd></div>
+                </dl>
+                <a class="link" [routerLink]="store.tripLink(place)">← Back to trip details</a>
+                <a class="link" [routerLink]="['/adventure','trips',store.slugOf(place),'plan']">Plan and pack</a>
+              </div>
+            </div>
+
+            <aside class="booking">
+              <h3>Your details</h3>
+              <p class="price-line"><strong>₹{{ place.price | number }}</strong> per person</p>
+              <div class="quick-dates" role="group" aria-label="Quick date picks">
+                <button type="button" *ngFor="let date of store.suggestedDates()" [class.active]="travelDate === date.value" (click)="travelDate = date.value">{{ date.label }}</button>
+              </div>
+              <p class="warning" *ngIf="dateOutOfSeason(place)" role="status">This date is outside the best season ({{ place.bestSeason }}). Check conditions before booking.</p>
+              <form #form="ngForm" (ngSubmit)="book(place, form)">
+                <label class="field">Travel date<input type="date" name="travelDate" [(ngModel)]="travelDate" [min]="store.minDate" required></label>
+                <label class="field">Number of travelers<input type="number" name="travelers" [(ngModel)]="travelers" min="1" max="12" step="1" required></label>
+                <label class="field">Full name<input type="text" name="fullName" [(ngModel)]="fullName" autocomplete="name" maxlength="100" required></label>
+                <label class="field">Phone number<input type="tel" name="phone" [(ngModel)]="phone" autocomplete="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number" required></label>
+                <label class="field">Pickup city<input type="text" name="pickupCity" [(ngModel)]="pickupCity" autocomplete="address-level2" maxlength="80" required></label>
+                <dl class="receipt">
+                  <div><dt>₹{{ place.price | number }} × {{ travelers || 0 }}</dt><dd>₹{{ place.price * (travelers || 0) | number }}</dd></div>
+                  <div class="saving" *ngIf="discount()"><dt>Group discount ({{ discount() }}%)</dt><dd>−₹{{ place.price * travelers - total(place) | number }}</dd></div>
+                  <div class="total"><dt>Total</dt><dd>₹{{ total(place) | number }}</dd></div>
+                </dl>
+                <p class="hint">Groups of 5 or more save 10%. Groups of 10 or more save 15%.</p>
+                <button class="btn btn-gold full" type="submit" [disabled]="!form.valid || !validTrip()">Continue to demo checkout</button>
+              </form>
+            </aside>
+          </div>
+        </div>
+      </section>
+    </ng-container>
+
+    <ng-template #missing>
+      <section class="page"><div class="container"><div class="state-card not-found">
+        <h2>We couldn’t find that trip</h2>
+        <p>Pick a trip first, then choose Book.</p>
+        <a class="btn btn-gold" routerLink="/adventure/trips">Browse all trips</a>
+      </div></div></section>
+    </ng-template>
+  `
+})
+export class AdventuresBookingPage {
+  readonly store = inject(AdventuresStore);
+  private readonly route = inject(ActivatedRoute);
+  readonly place = signal<AdventurePlace | undefined>(undefined);
+
+  travelDate = '';
+  travelers = 1;
+  fullName = '';
+  phone = '';
+  pickupCity = '';
+
+  constructor() {
+    this.route.paramMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((params) => {
+      this.place.set(this.store.bySlug(params.get('slug')));
+    });
+  }
+
+  discount(): number {
+    return this.store.groupDiscountPercent(this.travelers);
+  }
+
+  total(place: AdventurePlace): number {
+    return this.store.bookingTotal(place, this.travelers || 0);
+  }
+
+  dateOutOfSeason(place: AdventurePlace): boolean {
+    return !!this.travelDate && !this.store.inSeason(place, Number(this.travelDate.slice(5, 7)) - 1);
+  }
+
+  validTrip(): boolean {
+    return !!this.travelDate && this.travelDate >= this.store.minDate && Number.isInteger(this.travelers) && this.travelers >= 1 && this.travelers <= 12;
+  }
+
+  book(place: AdventurePlace, form: NgForm): void {
+    if (!form.valid || !this.validTrip()) return;
+    this.store.checkout(place, {
+      date: this.travelDate,
+      travelers: this.travelers,
+      name: this.fullName.trim(),
+      phone: this.phone,
+      pickupCity: this.pickupCity.trim()
+    });
+  }
+}
+
+
+// ============================================================
+// PAGE: compare
+// ============================================================
+/** /adventure/compare — up to three trips side by side. */
+@Component({
+  standalone: true,
+  imports: [CommonModule, RouterLink],
+  template: `
+    <header class="page-head">
+      <div class="container">
+        <ol class="crumbs"><li><a routerLink="/adventure">Adventures</a></li><li aria-current="page">Compare</li></ol>
+        <h1>Compare trips</h1>
+        <p>Pick two or three trips on the All trips page, then see price, season, fitness and travel details together.</p>
+      </div>
+    </header>
+
+    <section class="page tight compare-page">
+      <div class="container">
+        <div class="state-card" *ngIf="store.comparedPlaces().length < 2">
+          <h2>{{ store.comparedPlaces().length === 0 ? 'Nothing to compare yet' : 'Pick one more trip' }}</h2>
+          <p>Tick “Compare” on any trip card. You can compare up to three trips at once.</p>
+          <a class="btn btn-gold" routerLink="/adventure/trips">Choose trips</a>
+        </div>
+
+        <ng-container *ngIf="store.comparedPlaces().length >= 2">
+          <div class="saved-head">
+            <span role="status"><b>{{ store.comparedPlaces().length }}</b> trips selected</span>
+            <span>
+              <button type="button" class="link" (click)="store.compareNames.set([])">Clear all</button>
+              <a class="btn btn-gold" routerLink="/adventure/trips">Add or change trips</a>
+            </span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <colgroup><col class="label-col"><col *ngFor="let place of store.comparedPlaces()"></colgroup>
+              <thead>
+                <tr>
+                  <td></td>
+                  <th scope="col" *ngFor="let place of store.comparedPlaces()">
+                    <img [src]="place.gallery[0].src" [alt]="place.gallery[0].alt">
+                    <a [routerLink]="store.tripLink(place)" style="color:inherit">{{ place.name }}</a>
+                    <button type="button" class="link" (click)="store.toggleCompare(place)">Remove</button>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of store.compareRows"><th scope="row">{{ row.label }}</th><td *ngFor="let place of store.comparedPlaces()">{{ row.value(place) }}</td></tr>
+                <tr><td></td><td *ngFor="let place of store.comparedPlaces()"><a class="btn btn-gold" [routerLink]="store.bookLink(place)">Book this trip</a></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </ng-container>
+      </div>
+    </section>
+  `
+})
+export class AdventuresComparePage {
+  readonly store = inject(AdventuresStore);
+}
+
+
+// ============================================================
+// PAGE: saved
+// ============================================================
+/** /adventure/saved — the trips this browser has saved. */
+@Component({
+  standalone: true,
+  imports: [CommonModule, RouterLink, TripCardComponent],
+  template: `
+    <header class="page-head">
+      <div class="container">
+        <ol class="crumbs"><li><a routerLink="/adventure">Adventures</a></li><li aria-current="page">Saved</li></ol>
+        <h1>Saved trips</h1>
+        <p>Saved trips are stored in this browser, so they will not appear on another device.</p>
+      </div>
+    </header>
+
+    <section class="page tight trips">
+      <div class="container">
+        <div class="state-card" *ngIf="store.savedPlaces().length === 0">
+          <h2>No saved trips yet</h2>
+          <p>Tap the heart on any trip to keep it here.</p>
+          <a class="btn btn-gold" routerLink="/adventure/trips">Browse all trips</a>
+        </div>
+        <div class="grid" *ngIf="store.savedPlaces().length">
+          <app-trip-card *ngFor="let place of store.savedPlaces(); trackBy: store.trackByName" [place]="place"></app-trip-card>
+        </div>
+        <div class="tray-hold" *ngIf="store.compareNames().length"></div>
+      </div>
+    </section>
+  `
+})
+export class AdventuresSavedPage {
+  readonly store = inject(AdventuresStore);
+}
+
+
+// ============================================================
+// PAGE: reviews
+// ============================================================
+/** /adventure/reviews — every review, filterable by trip. Writing a review happens on a trip's Reviews tab. */
+@Component({
+  standalone: true,
+  imports: [CommonModule, RouterLink],
+  template: `
+    <header class="page-head">
+      <div class="container">
+        <ol class="crumbs"><li><a routerLink="/adventure">Adventures</a></li><li aria-current="page">Reviews</li></ol>
+        <h1>Notes from the trail</h1>
+        <p>Open any trip to add your own review. Reviews you post are saved in this browser.</p>
+      </div>
+    </header>
+
+    <section class="page tight reviews-page">
+      <div class="container">
+        <div class="review-filter" role="group" aria-label="Filter reviews by trip">
+          <button type="button" [class.active]="selected === ''" (click)="selected = ''">All trips</button>
+          <button type="button" *ngFor="let name of reviewedTrips()" [class.active]="selected === name" (click)="selected = name">{{ name }}</button>
+        </div>
+        <div class="review-grid">
+          <article class="review" *ngFor="let review of shown()">
+            <div class="review-top">
+              <span class="stars" role="img" [attr.aria-label]="review.rating + ' out of 5 stars'">{{ '★'.repeat(review.rating) }}{{ '☆'.repeat(5 - review.rating) }}</span>
+              <span class="tag">{{ review.createdAt ? 'Guest review' : 'Sample' }}</span>
+            </div>
+            <blockquote>“{{ review.comment }}”</blockquote>
+            <img class="review-photo" *ngIf="review.photo" [src]="review.photo" alt="Photo shared by an adventure guest">
+            <p class="author"><b>{{ review.adventure }}</b><span>{{ review.name || 'Adventure guest' }}</span></p>
+            <a *ngIf="tripFor(review.adventure) as place" class="link" [routerLink]="['/adventure','trips',store.slugOf(place),'reviews']">See trip reviews</a>
+          </article>
+        </div>
+      </div>
+    </section>
+  `
+})
+export class AdventuresReviewsPage {
+  readonly store = inject(AdventuresStore);
+  selected = '';
+
+  reviewedTrips(): string[] {
+    return [...new Set(this.store.visibleReviews().map((review) => review.adventure))];
+  }
+
+  shown(): AdventureReview[] {
+    return this.store.visibleReviews().filter((review) => !this.selected || review.adventure === this.selected);
+  }
+
+  tripFor(name: string) {
+    return this.store.places.find((place) => place.name === name);
+  }
+}
+
+
+// ============================================================
+// PAGE: safety
+// ============================================================
+/** /adventure/safety — safety principles and booking FAQ. */
+@Component({
+  standalone: true,
+  imports: [CommonModule, RouterLink],
+  template: `
+    <header class="page-head">
+      <div class="container">
+        <ol class="crumbs"><li><a routerLink="/adventure">Adventures</a></li><li aria-current="page">Safety &amp; FAQ</li></ol>
+        <h1>Safety comes first</h1>
+        <p>Follow local guidance and check current conditions before setting out.</p>
+      </div>
+    </header>
+
+    <section class="page tight safety-page">
+      <div class="container">
+        <section class="safety">
+          <div class="safety-grid">
+            <article *ngFor="let point of points"><h3>{{ point.title }}</h3><p>{{ point.description }}</p></article>
+          </div>
+          <p class="safety-note"><b>Travel thoughtfully.</b> Share relevant health information with your guide, use the recommended equipment and never attempt an activity beyond your ability or the conditions.</p>
+        </section>
+
+        <section class="faq">
+          <div class="faq-wrap">
+            <h2>Before you book</h2>
+            <div><details *ngFor="let item of faqs"><summary>{{ item.q }}</summary><p>{{ item.a }}</p></details></div>
+          </div>
+        </section>
+
+        <div class="more-row"><a class="btn btn-gold" routerLink="/adventure/trips">Find a trip</a></div>
+      </div>
+    </section>
+  `
+})
+export class AdventuresSafetyPage {
+  readonly points = safetyPoints;
+  readonly faqs = faqs;
+}
+
+
+// ============================================================
+// ROUTES
+// ============================================================
+export const ADVENTURE_ROUTES: Routes = [
+  {
+    path: '',
+    component: AdventuresShellComponent,
+    children: [
+      { path: '', title: 'Adventures', component: AdventuresHubPage },
+      { path: 'trips', title: 'All adventure trips', component: AdventuresTripsPage },
+      { path: 'trips/:slug', title: 'Trip overview', data: { tab: 'overview' }, component: AdventuresTripDetailPage },
+      { path: 'trips/:slug/plan', title: 'Plan and pack', data: { tab: 'plan' }, component: AdventuresTripDetailPage },
+      { path: 'trips/:slug/reviews', title: 'Trip reviews', data: { tab: 'reviews' }, component: AdventuresTripDetailPage },
+      { path: 'trips/:slug/book', title: 'Book an adventure', component: AdventuresBookingPage },
+      { path: 'compare', title: 'Compare trips', component: AdventuresComparePage },
+      { path: 'saved', title: 'Saved trips', component: AdventuresSavedPage },
+      { path: 'reviews', title: 'Adventure reviews', component: AdventuresReviewsPage },
+      { path: 'safety', title: 'Safety and FAQ', component: AdventuresSafetyPage }
+      // { path: 'treks', component: <your existing treks component> },
+      // { path: 'water-wildlife', component: <your existing water-wildlife component> },
+    ]
+  }
+];

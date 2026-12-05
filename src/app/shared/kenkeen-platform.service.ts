@@ -32,6 +32,18 @@ export interface BookingDraft {
   details: Record<string, string | number>;
 }
 
+export interface FoodCartItem {
+  id: string;
+  dishSlug: string;
+  name: string;
+  price: number;
+  quantity: number;
+  restaurantSlug: string;
+  restaurantName: string;
+  restaurantImage: string;
+  deliveryFee: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class KenkeenPlatformService {
   private readonly router = inject(Router);
@@ -40,7 +52,7 @@ export class KenkeenPlatformService {
   readonly selectedCity = signal(this.readCity());
   readonly orders = signal<KenkeenOrder[]>(this.readOrders());
   readonly orderCount = computed(() => this.orders().length);
-  readonly cart = signal<{ name: string; quantity: number; price: number }[]>([]);
+  readonly cart = signal<FoodCartItem[]>(this.readFoodCart());
   readonly bookingDraft = signal<BookingDraft | null>(null);
   private readonly demoAccounts = signal<DemoUser[]>(this.readDemoAccounts());
   readonly currentUser = signal<DemoUser | null>(this.readDemoUser());
@@ -61,6 +73,17 @@ export class KenkeenPlatformService {
       if (this.storageAvailable) localStorage.setItem('kenkeen_early_access_leads', JSON.stringify(leads));
     }
     return true;
+  }
+
+  updateFoodCart(update: (items: FoodCartItem[]) => FoodCartItem[]): void {
+    const updated = update(this.cart());
+    if (this.storageAvailable) localStorage.setItem('kenkeen_food_cart', JSON.stringify(updated));
+    this.cart.set(updated);
+  }
+
+  setFoodCart(items: FoodCartItem[]): void {
+    if (this.storageAvailable) localStorage.setItem('kenkeen_food_cart', JSON.stringify(items));
+    this.cart.set(items);
   }
 
   addOrder(order: Omit<KenkeenOrder, 'id' | 'createdAt'> & { id?: string }): KenkeenOrder {
@@ -114,7 +137,7 @@ export class KenkeenPlatformService {
       paymentMethod,
       paymentStatus: 'Demo only - not charged'
     });
-    if (order.type === 'Food') this.cart.set([]);
+    if (order.type === 'Food') this.setFoodCart([]);
     this.pendingCheckout.set(null);
     return order;
   }
@@ -148,6 +171,28 @@ export class KenkeenPlatformService {
     try {
       const value: unknown = JSON.parse(localStorage.getItem('kenkeen_early_access_leads') ?? '[]');
       return Array.isArray(value) ? value as EarlyAccessLead[] : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private readFoodCart(): FoodCartItem[] {
+    if (typeof localStorage === 'undefined') return [];
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem('kenkeen_food_cart') ?? '[]');
+      if (!Array.isArray(value)) return [];
+      return value.filter((item): item is FoodCartItem =>
+        typeof item === 'object' && item !== null &&
+        'id' in item && typeof item.id === 'string' &&
+        'dishSlug' in item && typeof item.dishSlug === 'string' &&
+        'name' in item && typeof item.name === 'string' &&
+        'price' in item && typeof item.price === 'number' && Number.isFinite(item.price) &&
+        'quantity' in item && typeof item.quantity === 'number' && Number.isInteger(item.quantity) && item.quantity > 0 &&
+        'restaurantSlug' in item && typeof item.restaurantSlug === 'string' &&
+        'restaurantName' in item && typeof item.restaurantName === 'string' &&
+        'restaurantImage' in item && typeof item.restaurantImage === 'string' &&
+        'deliveryFee' in item && typeof item.deliveryFee === 'number' && Number.isFinite(item.deliveryFee)
+      );
     } catch {
       return [];
     }

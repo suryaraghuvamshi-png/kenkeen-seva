@@ -1,356 +1,495 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnDestroy, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
 
-interface DivisionPreview {
+interface HomePhoto {
+  src: string;
+  alt: string;
+  label: string;
+}
+
+interface HomeExperience extends HomePhoto {
   name: string;
   description: string;
+  service: string;
   route: string;
-  highlights: readonly [string, string];
-}
-
-interface Division {
-  name: string;
-  route: string;
-  image: string;
-  imageAlt: string;
-  previews: readonly [DivisionPreview, DivisionPreview];
-}
-
-interface CitySpotlight {
-  region: string;
-  headline: string;
-  copy: string;
-  ideas: readonly [string, string, string];
 }
 
 @Component({
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink],
   template: `
-    <section class="hero">
-      <div class="hero-slides" aria-hidden="true">
-        <img *ngFor="let slide of [slides[activeSlide()]]" [src]="slide.image" alt="">
-      </div>
-      <div class="container hero-layout">
-        <div class="hero-copy">
-          <div class="badge"><span></span> THOUGHTFULLY MADE FOR INDIA</div>
-          <p class="brand-name">KENKEEN <em>SEVA</em></p>
-          <h1>Everyday services,<br><span>one simpler place.</span></h1>
-          <p class="tagline">Adventure. Travel. Parcels. Food.</p>
-          <p class="intro">Kenkeen Seva brings trip planning, transport bookings, parcel delivery and local food together in one simple platform. Choose a service and manage your plans in one place.</p>
+    <div class="homepage">
+      <section class="home-hero" aria-labelledby="home-title">
+        <img class="hero-image" src="/assets/home-hero-background.png" alt="" fetchpriority="high">
+        <div class="home-wrap hero-content">
+          <span class="eyebrow hero-eyebrow">One home for the journeys that matter</span>
+          <h1 id="home-title">Explore More.<br>Experience More.<br><span>Live More.</span></h1>
+          <p>Discover unforgettable adventures, plan amazing journeys, send parcels with confidence and enjoy delicious food – all in one place with Kenkeen Seva.</p>
           <div class="hero-actions">
-            <a class="hero-primary" href="#services-heading">Explore services <span aria-hidden="true">↓</span></a>
-            <a class="hero-secondary" routerLink="/adventure">Find an adventure <span aria-hidden="true">→</span></a>
+            <a class="button button-gold" href="#services">Explore Our Services <span aria-hidden="true">↓</span></a>
+            <a class="button button-glass" href="#about">Discover More <span aria-hidden="true">→</span></a>
           </div>
-          <div class="notify-heading"><span class="notify-mark" aria-hidden="true">✦</span><span>Stay close to what’s next</span></div>
-          <form class="notify" (ngSubmit)="subscribe()">
-            <label class="sr-only" for="email">Your email address</label>
-            <input id="email" name="email" type="email" [(ngModel)]="email" placeholder="Your email address" required>
-            <button type="submit">Notify me <span>→</span></button>
-          </form>
-          <p class="feedback" *ngIf="feedback()" role="status" aria-live="polite">{{ feedback() }}</p>
+          <div class="hero-proof"><span>Adventure</span><i></i><span>Travel</span><i></i><span>Courier</span><i></i><span>Food</span></div>
         </div>
-      </div>
-      <div class="slide-controls" role="group" aria-label="Featured images">
-        <button type="button" class="slide-arrow" aria-label="Previous image" (click)="showPreviousSlide()">‹</button>
-        <button *ngFor="let slide of slides; let i = index" type="button" class="slide-indicator" [class.active]="i === activeSlide()" [attr.aria-label]="'Show image ' + (i + 1) + ': ' + slide.name" [attr.aria-current]="i === activeSlide() ? 'true' : null" (click)="showSlide(i)"></button>
-        <button type="button" class="slide-arrow" aria-label="Next image" (click)="showNextSlide()">›</button>
-      </div>
-    </section>
-    <section class="services-section page-section" aria-labelledby="services-heading">
-      <div class="container">
-        <div class="services-heading">
-          <span class="eyebrow">FOUR WAYS TO MAKE LIFE EASIER</span>
-          <h2 id="services-heading" class="section-title">Choose what you need.</h2>
-          <p class="muted">Everyday plans, made simpler with Kenkeen Seva.</p>
-        </div>
-        <div class="services-grid">
-          <a *ngFor="let service of services; let i = index" class="service-card" [id]="service.id" [routerLink]="service.route">
-            <div class="service-image-wrap">
-              <img class="service-image" [src]="service.image" [alt]="service.name" loading="lazy">
-              <span class="service-index">0{{ i + 1 }}</span>
-            </div>
-            <div class="service-info">
-              <span class="service-caption">{{ service.caption }}</span>
-              <h3>{{ service.name }}</h3>
-              <p>{{ service.description }}</p>
-              <span class="service-link">Explore service <span aria-hidden="true">→</span></span>
-            </div>
+        <a class="hero-scroll" href="#about" aria-label="Scroll to learn about Kenkeen Seva">Scroll to explore <span aria-hidden="true">↓</span></a>
+      </section>
+
+      <nav class="service-shortcuts" id="services" aria-label="Explore our four services">
+        <div class="home-wrap shortcut-grid">
+          <a *ngFor="let service of services" [routerLink]="service.route" class="shortcut">
+            <span class="shortcut-number">{{ service.number }}</span>
+            <span><b>{{ service.name }}</b><small>{{ service.tagline }}</small></span>
+            <span class="shortcut-arrow" aria-hidden="true">↗</span>
           </a>
         </div>
-       
-        <div class="division-explorer" aria-labelledby="divisions-heading">
-          <div class="division-explorer-heading"><span class="eyebrow">SERVICE DETAILS</span><h3 id="divisions-heading">A little more about each division</h3><p>See what each service can help you plan, book or deliver.</p></div>
-          <div class="division-grid">
-            <article class="division-card card" *ngFor="let division of divisions">
-              <img class="division-image" [src]="division.image" [alt]="division.imageAlt" loading="lazy">
-              <div class="division-content">
-                <div class="division-heading"><h4>{{ division.name }}</h4><a [routerLink]="division.route">Explore service <span aria-hidden="true">→</span></a></div>
-                <div class="preview-grid">
-                  <a class="preview-card" *ngFor="let preview of division.previews" [routerLink]="preview.route">
-                    <h5>{{ preview.name }}</h5>
-                    <p>{{ preview.description }}</p>
-                    <ul class="preview-highlights"><li *ngFor="let highlight of preview.highlights">{{ highlight }}</li></ul>
-                    <span class="preview-link">Explore guide and request a booking →</span>
-                  </a>
-                </div>
+      </nav>
+
+      <section class="about-section" id="about" aria-labelledby="about-title">
+        <div class="home-wrap about-layout">
+          <div class="about-copy">
+            <span class="eyebrow">A little about us</span>
+            <h2 id="about-title">Everything You Need,<br><em>All in One Place</em></h2>
+            <p>Kenkeen Seva is a multi-service platform designed to make everyday experiences easier and more enjoyable. From exciting outdoor adventures and memorable travel experiences to reliable parcel delivery and convenient food ordering, we bring multiple services together through one platform.</p>
+            <a class="text-link" href="#service-previews">Learn More <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="about-gallery" aria-label="People and places that inspire Kenkeen Seva">
+            <figure *ngFor="let photo of aboutPhotos"><img [src]="photo.src" [alt]="photo.alt" loading="lazy"><figcaption>{{ photo.label }}</figcaption></figure>
+          </div>
+        </div>
+      </section>
+
+      <main id="service-previews">
+        <section class="service-section adventure-section" id="adventure-preview" aria-labelledby="adventure-title">
+          <div class="home-wrap">
+            <div class="service-layout adventure-layout">
+              <div class="service-copy">
+                <span class="eyebrow">01 / Get outside</span>
+                <h2 id="adventure-title">Discover the Spirit<br>of Adventure</h2>
+                <p>Adventure is about exploring nature, discovering new places and enjoying exciting outdoor experiences. From mountain trekking and camping to wildlife safaris and water adventures, experience the thrill of every journey.</p>
+                <div class="service-points"><span>Guided mountain treks</span><span>Forest camping</span><span>Wildlife and water trips</span></div>
+                <a class="button button-dark" routerLink="/adventure">Explore Adventure <span aria-hidden="true">→</span></a>
               </div>
+              <div class="adventure-mosaic" aria-label="Adventure experiences">
+                <figure *ngFor="let photo of adventurePhotos; let i = index" [class]=" 'mosaic-photo mosaic-' + (i + 1)">
+                  <img [src]="photo.src" [alt]="photo.alt" loading="lazy"><figcaption>{{ photo.label }}</figcaption>
+                </figure>
+              </div>
+            </div>
+            <div class="featured-line">
+              <div><span class="eyebrow">Featured experiences</span><p>From a quiet forest camp to a new trail above the clouds.</p></div>
+              <a routerLink="/adventure/trips">Browse adventure trips <span aria-hidden="true">→</span></a>
+            </div>
+          </div>
+        </section>
+
+        <section class="service-section travel-section" id="travel-preview" aria-labelledby="travel-title">
+          <div class="home-wrap">
+            <div class="section-heading travel-heading">
+              <div><span class="eyebrow">02 / Find your way</span><h2 id="travel-title">Your Journey,<br><em>Our Passion</em></h2></div>
+              <div><p>Travel allows you to explore new destinations, discover different cultures and create unforgettable memories. We help you discover holiday destinations, family trips, weekend getaways and exciting travel experiences.</p><a class="text-link" routerLink="/travel">Explore Travel <span aria-hidden="true">→</span></a></div>
+            </div>
+            <div class="travel-gallery" aria-label="Travel destinations and holidays">
+              <figure *ngFor="let photo of travelPhotos"><img [src]="photo.src" [alt]="photo.alt" loading="lazy"><figcaption><span>{{ photo.label }}</span></figcaption></figure>
+            </div>
+            <div class="destination-bar">
+              <strong>Start with a place in mind</strong>
+              <div class="destination-tags"><span>Coorg &amp; Chikmagalur</span><span>Gokarna coast</span><span>Mountain escapes</span><span>Family holidays</span></div>
+              <a routerLink="/travel/places">See destinations <span aria-hidden="true">→</span></a>
+            </div>
+          </div>
+        </section>
+
+        <section class="service-section parcel-section" id="courier-preview" aria-labelledby="courier-title">
+          <div class="home-wrap parcel-layout">
+            <div class="parcel-gallery" aria-label="Parcel pickup and courier service">
+              <figure *ngFor="let photo of parcelPhotos; let i = index" [class]=" 'parcel-photo parcel-photo-' + (i + 1)">
+                <img [src]="photo.src" [alt]="photo.alt" loading="lazy"><figcaption>{{ photo.label }}</figcaption>
+              </figure>
+            </div>
+            <div class="service-copy parcel-copy">
+              <span class="eyebrow">03 / Send with care</span>
+              <h2 id="courier-title">Send with Confidence</h2>
+              <p>Courier services provide a convenient way to send documents, parcels and packages safely from one destination to another. We aim to make sending and receiving packages simple and reliable.</p>
+              <ul class="check-list"><li>Doorstep pickup and clear handover details</li><li>Delivery options to suit your timing</li><li>Keep an eye on parcel progress</li></ul>
+              <div class="service-actions">
+                <a class="button button-dark" routerLink="/parcel">Explore Courier <span aria-hidden="true">→</span></a>
+                <a class="button button-outline" routerLink="/parcel/track">Track Parcel <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="service-section food-section" id="food-preview" aria-labelledby="food-title">
+          <div class="home-wrap">
+            <div class="section-heading food-heading">
+              <div><span class="eyebrow">04 / A little joy, delivered</span><h2 id="food-title">Good Food,<br><em>Delivered Fresh</em></h2></div>
+              <div><p>Food delivery brings delicious meals and favourite dishes directly to your doorstep. Discover different cuisines, explore restaurant menus and enjoy convenient food ordering.</p><a class="button button-food" routerLink="/food">Explore Food <span aria-hidden="true">→</span></a></div>
+            </div>
+            <div class="food-gallery">
+              <article class="food-photo-card" *ngFor="let photo of foodPhotos">
+                <img [src]="photo.src" [alt]="photo.alt" loading="lazy">
+                <div><span>{{ photo.label }}</span><h3>{{ photo.title }}</h3></div>
+              </article>
+            </div>
+            <div class="food-categories"><span>Popular picks</span><b>South Indian</b><b>North Indian</b><b>Traditional meals</b><b>Snacks &amp; desserts</b></div>
+          </div>
+        </section>
+      </main>
+
+      <section class="experiences-section" aria-labelledby="experiences-title">
+        <div class="home-wrap">
+          <div class="section-heading experiences-heading">
+            <div><span class="eyebrow">Make a day of it</span><h2 id="experiences-title">Experiences worth<br>looking forward to.</h2></div>
+            <p>Find inspiration for your next escape, from historic trails to a long weekend by the sea.</p>
+          </div>
+          <div class="experience-grid">
+            <a *ngFor="let experience of experiences" class="experience-card" [routerLink]="experience.route">
+              <img [src]="experience.src" [alt]="experience.alt" loading="lazy">
+              <div class="experience-copy"><span>{{ experience.service }}</span><h3>{{ experience.name }}</h3><p>{{ experience.description }}</p><b>Explore experiences <span aria-hidden="true">→</span></b></div>
+            </a>
+          </div>
+          <div class="center-action"><a class="button button-dark" routerLink="/adventure/trips">View All Experiences <span aria-hidden="true">→</span></a></div>
+        </div>
+      </section>
+
+      <section class="why-section" aria-labelledby="why-title">
+        <div class="home-wrap">
+          <div class="center-heading"><span class="eyebrow">Why Kenkeen Seva</span><h2 id="why-title">One platform.<br><em>More possibilities.</em></h2></div>
+          <div class="benefit-grid">
+            <article *ngFor="let benefit of benefits" class="benefit-card">
+              <span class="benefit-number">{{ benefit.number }}</span><h3>{{ benefit.title }}</h3><p>{{ benefit.copy }}</p>
             </article>
           </div>
         </div>
-      </div>
-    </section>
-    <section class="how-it-works page-section" aria-labelledby="how-heading">
-      <div class="container">
-        <div class="how-heading">
-          <span class="eyebrow">A CLEARER WAY TO GET STARTED</span>
-          <h2 id="how-heading" class="section-title">From first thought to your next plan.</h2>
-          <p class="muted">Choose a service, add the details that matter, then keep your plans easy to find.</p>
+      </section>
+
+      <section class="how-section" aria-labelledby="how-title">
+        <div class="home-wrap">
+          <div class="section-heading how-heading"><div><span class="eyebrow">Simple from the start</span><h2 id="how-title">How it works</h2></div><p>Four simple steps from a spark of inspiration to a plan you can enjoy.</p></div>
+          <ol class="how-grid">
+            <li *ngFor="let step of steps"><span>{{ step.number }}</span><h3>{{ step.title }}</h3><p>{{ step.copy }}</p></li>
+          </ol>
         </div>
-        <div class="steps-grid">
-          <article class="step-card">
-            <span class="step-number">01</span><span class="step-icon" aria-hidden="true">⌖</span>
-            <h3>Choose your direction</h3>
-            <p>Pick an adventure, compare a journey, send a parcel or find a meal.</p>
-          </article>
-          <article class="step-card">
-            <span class="step-number">02</span><span class="step-icon" aria-hidden="true">↗</span>
-            <h3>Shape the details</h3>
-            <p>Explore your options and add the dates, places or preferences for your plan.</p>
-          </article>
-          <article class="step-card">
-            <span class="step-number">03</span><span class="step-icon" aria-hidden="true">▤</span>
-            <h3>Keep it together</h3>
-            <p>Find your saved bookings and order details in one convenient place.</p>
-            <a routerLink="/orders">Go to My Bookings <span aria-hidden="true">→</span></a>
-          </article>
+      </section>
+
+      <section class="testimonials-section" aria-labelledby="testimonials-title">
+        <div class="home-wrap">
+          <div class="section-heading testimonials-heading"><div><span class="eyebrow">Kind words</span><h2 id="testimonials-title">Good journeys<br>leave a feeling.</h2></div><p>These are sample testimonials for layout preview only, not reviews from real customers.</p></div>
+          <div class="testimonial-grid">
+            <article *ngFor="let testimonial of testimonials" class="testimonial-card">
+              <span class="demo-label">DEMO TESTIMONIAL</span><div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
+              <blockquote>“{{ testimonial.quote }}”</blockquote><p><b>{{ testimonial.name }}</b><span>{{ testimonial.service }}</span></p>
+            </article>
+          </div>
         </div>
-      </div>
-    </section>
-    <section class="why page-section">
-      <div class="container">
-        <div class="center-heading"><span class="eyebrow">THE KENKEEN DIFFERENCE</span><h2 class="section-title">More life. Less juggling.</h2><p class="muted">All the little things that make every day feel a little easier.</p></div>
-        <div class="benefits">
-          <article *ngFor="let item of benefits" class="benefit card"><span class="benefit-icon">{{ item.icon }}</span><h3>{{ item.title }}</h3><p>{{ item.copy }}</p></article>
+      </section>
+
+      <section class="contact-section" id="contact" aria-labelledby="contact-title">
+        <div class="home-wrap contact-layout">
+          <div class="contact-copy">
+            <span class="eyebrow">We’re here to help</span><h2 id="contact-title">Let’s make your<br><em>next step easier.</em></h2>
+            <p>Tell us what you’re planning. Your email app will open with the details ready to send to our team.</p>
+            <a class="contact-email" href="mailto:hello@kenkeen.com">hello&#64;kenkeen.com <span aria-hidden="true">↗</span></a>
+            <div class="newsletter">
+              <h3>Stay in the loop</h3><p>Get occasional updates from Kenkeen Seva.</p>
+              <form (ngSubmit)="subscribe()">
+                <label class="sr-only" for="newsletter-email">Email address for updates</label>
+                <input id="newsletter-email" name="newsletterEmail" type="email" [(ngModel)]="newsletterEmail" placeholder="Your email address" required>
+                <button type="submit">Subscribe <span aria-hidden="true">→</span></button>
+              </form>
+              <p *ngIf="newsletterFeedback()" class="form-feedback" role="status" aria-live="polite">{{ newsletterFeedback() }}</p>
+            </div>
+          </div>
+          <form class="contact-form" (ngSubmit)="sendEnquiry()">
+            <h3>Send us an enquiry</h3><p class="form-intro">Complete the form to prepare an email. Nothing is sent until you choose to send it.</p>
+            <div class="form-grid">
+              <label>Name<input name="name" [(ngModel)]="contact.name" autocomplete="name" required></label>
+              <label>Email<input name="email" type="email" [(ngModel)]="contact.email" autocomplete="email" required></label>
+              <label>Phone<input name="phone" type="tel" [(ngModel)]="contact.phone" autocomplete="tel" required></label>
+              <label>Service<select name="service" [(ngModel)]="contact.service" required><option value="" disabled>Select a service</option><option *ngFor="let service of services" [value]="service.name">{{ service.name }}</option></select></label>
+              <label class="form-wide">Message<textarea name="message" rows="4" [(ngModel)]="contact.message" required></textarea></label>
+            </div>
+            <button type="submit" class="button button-gold">Prepare Email <span aria-hidden="true">→</span></button>
+          </form>
         </div>
-      </div>
-    </section>
-    <section class="invitation">
-      <div class="container invitation-inner"><div><span class="eyebrow">FOUR PILLARS. ONE PROMISE.</span><h2>Make room for more.</h2></div><a class="btn btn-gold" routerLink="/adventure">Discover Kenkeen <span>→</span></a></div>
-    </section>
+      </section>
+
+      <section class="legal-section home-wrap" aria-label="Policy summaries">
+        <details id="privacy-policy"><summary>Privacy Policy</summary><p>This website preview stores some preferences, saved items, sample bookings and update sign-ups in your browser. The enquiry form prepares an email on your device; it does not send information to a server by itself.</p></details>
+        <details id="terms-and-conditions"><summary>Terms &amp; Conditions</summary><p>Service descriptions, itineraries, menus, testimonials, prices and availability shown here are examples. Confirm current details with the relevant provider. Demo checkout does not charge a payment method.</p></details>
+      </section>
+    </div>
   `,
   styles: [`
-    .hero { position:relative; overflow:hidden; background:#fbf9f4; padding:62px 0 66px; color:var(--navy); }
-    .hero::after { position:absolute; z-index:0; inset:0; background:linear-gradient(90deg,#fbf9f4f2 0%,#fbf9f4e8 34%,#fbf9f48c 57%,#081a2b36 100%); content:''; pointer-events:none; }
-    .hero-slides { position:absolute; z-index:0; inset:0; }
-    .hero-slides img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; animation:hero-slide-in .8s ease both; }
-    @keyframes hero-slide-in { from { opacity:0; } to { opacity:1; } }
-    .hero-layout { position:relative; z-index:1; display:grid; grid-template-columns:minmax(0,1.15fr) minmax(280px,.72fr); align-items:center; gap:42px; }
-    .slide-controls { position:absolute; z-index:2; right:max(24px,calc((100% - 1160px)/2)); bottom:18px; display:flex; align-items:center; gap:8px; border:1px solid #ffffff99; border-radius:24px; background:#ffffffd9; padding:6px 9px; box-shadow:0 4px 14px #0a192f18; }
-    .slide-controls button { display:grid; place-items:center; border:0; background:transparent; color:var(--navy); }
-    .slide-arrow { width:26px; height:26px; border-radius:50%; font-size:20px; line-height:1; }
-    .slide-arrow:hover { background:#f3ecd9; }
-    .slide-indicator { width:8px; height:8px; border-radius:50%; background:#87909a !important; padding:0; }
-    .slide-indicator.active { width:18px; border-radius:5px; background:var(--gold) !important; }
-    .slide-controls button:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
-    .hero-copy { max-width:690px; margin:0; border:0; border-radius:0; background:transparent; padding:8px 0; text-align:left; box-shadow:none; backdrop-filter:none; }
-    .badge { display: inline-flex; align-items: center; gap: 9px; border:1px solid #e6e1d1; border-radius:30px; background:#fff; padding:9px 13px; color:#8f741e; font-size:9px; font-weight:700; letter-spacing:.14em; }
-    .badge span { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
-    .brand-name { margin: 22px 0 10px; color: var(--navy); font: 700 13px var(--serif); letter-spacing: .2em; }
-    .brand-name em { color: #a98719; font-style: normal; }
-    h1 { margin: 0; color: var(--navy); font: 600 clamp(38px, 4.2vw, 58px)/1.12 var(--serif); letter-spacing: -.035em; }
-    h1 span { color: #a98719; }
-    .tagline { margin: 15px 0 8px; color: #8f741e; font-size: 13px; font-weight: 700; letter-spacing:.04em; }
-    .intro { max-width: 565px; margin: 0; color: #586779; font-size: 13px; line-height: 1.85; }
-    .hero-actions { display:flex; align-items:center; gap:18px; margin-top:22px; }
-    .hero-primary { display:inline-flex; min-height:46px; align-items:center; gap:18px; border:1px solid var(--navy); border-radius:5px; background:var(--navy); padding:0 16px; color:#fff; font-size:11px; font-weight:700; transition:background .2s,transform .2s; }
-    .hero-primary:hover { transform:translateY(-2px); background:#183553; }
-    .hero-secondary { color:#596779; font-size:11px; font-weight:700; }
-    .hero-secondary span { margin-left:6px; color:#9a761a; }
-    .hero-primary:focus-visible,.hero-secondary:focus-visible,.hero-note a:focus-visible,.steps-grid a:focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
-    .notify-heading { display:flex; align-items:center; gap:7px; margin:22px 0 7px; color:#697586; font-size:10px; font-weight:700; }
-    .notify-mark { color:#a98719; }
-    .notify { display: flex; max-width: 390px; margin: 0; border: 1px solid #dfe3e9; border-radius: 6px; background: #fff; padding: 4px; box-shadow: 0 8px 22px #0a192f0d; }
-    .notify input { min-width: 0; flex: 1; border: 0; outline: 0; padding: 0 12px; color: var(--navy); font-size: 12px; }
-    .notify button { min-height: 42px; border: 0; border-radius: 4px; background: linear-gradient(110deg,var(--gold),var(--gold-light)); padding: 0 17px; color: var(--navy); font-size: 12px; font-weight: 700; }
-    .notify button span { margin-left: 10px; }
-    .feedback { margin: 8px 0; color: #64748b; font-size: 11px; }
-    .hero-note { justify-self:end; width:min(100%,360px); border:1px solid #ffffff48; border-radius:13px; background:linear-gradient(145deg,#0b1d36ed,#102b3be8); padding:24px; color:#fff; box-shadow:0 22px 55px #07132338; backdrop-filter:blur(8px); }
-    .hero-note-label { color:#e4c36e; font-size:9px; font-weight:700; letter-spacing:.15em; }
-    .hero-note h2 { margin:12px 0 9px; font:500 29px/1.18 var(--serif); }
-    .hero-note h2 em { color:#e4c36e; font-style:normal; }
-    .hero-note>p { margin:0; color:#d5dde5; font-size:11px; line-height:1.75; }
-    .hero-stats { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:19px; border-top:1px solid #ffffff27; padding-top:16px; }
-    .hero-stats div { display:grid; gap:3px; }
-    .hero-stats strong { color:#f1d98e; font:600 24px var(--serif); }
-    .hero-stats span { color:#c7d0da; font-size:9px; }
-    .hero-note>a { display:flex; justify-content:space-between; margin-top:17px; border-top:1px solid #ffffff27; padding-top:13px; color:#fff; font-size:10px; font-weight:700; }
-    .hero-note>a span { color:#e4c36e; }
-    .services-section { background: #fff; }
-    .services-heading { margin-bottom: 30px; text-align: center; }
-    .services-heading .section-title { margin-bottom: 7px; }
-    .services-heading .muted { margin: 0; font-size: 13px; }
-    .services-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
-    .service-card { display: grid; grid-template-columns: 1fr; min-width: 0; overflow: hidden; border: 1px solid #e7eaf0; border-radius: 14px; background: #fff; color: inherit; box-shadow: 0 8px 24px #0a192f08; scroll-margin-top: 125px; transition: transform .2s,box-shadow .2s,border-color .2s; }
-    .service-card:hover { transform: translateY(-3px); border-color: #d4af3780; box-shadow: 0 14px 30px #0a192f12; }
-    .service-card:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-    .service-image-wrap { position: relative; min-height: 160px; background: #eef1f4; }
-    .service-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    .service-index { position: absolute; top: 12px; left: 12px; display: grid; width: 29px; height: 29px; place-items: center; border: 1px solid #ffffffbb; border-radius: 50%; background: #fff; color: var(--navy); font: 600 10px var(--serif); }
-    .service-info { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 18px; }
-    .service-caption { color: #9a7a12; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-    .service-info h3 { margin: 8px 0; color: var(--navy); font: 600 18px var(--serif); }
-    .service-info p { margin: 0; color: #64748b; font-size: 11px; line-height: 1.65; }
-    .service-link { margin-top: 11px; color: #8f741e; font-size: 11px; font-weight: 700; }
-    .service-link span { margin-left: 5px; }
-    .city-spotlight { display:flex; align-items:center; justify-content:space-between; gap:20px 28px; margin-top:28px; border:1px solid #e9e3d3; border-radius:12px; background:linear-gradient(115deg,#fcfaf4,#fff); padding:22px 24px; }
-    .city-copy { flex:0 0 265px; }
-    .city-copy h3 { margin:7px 0 4px; color:var(--navy); font:600 19px var(--serif); }
-    .city-copy p { margin:0; color:var(--muted); font-size:11px; }
-    .city-list { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
-    .city-list button { display:inline-flex; min-height:35px; align-items:center; gap:6px; border:1px solid #e5e8ed; border-radius:20px; background:#fff; padding:0 11px; color:#526174; font-size:10px; font-weight:700; transition:border-color .2s,background .2s,color .2s; }
-    .city-list button:hover,.city-list button.active { border-color:#d4af37; background:#fbf5df; color:#806615; }
-    .city-list button:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
-    .city-list button span { color:#a98719; font-size:13px; }
-    .city-detail { display:grid; flex:1 0 100%; grid-template-columns:minmax(210px,1fr) auto auto; align-items:center; gap:16px; border-top:1px solid #e9e3d3; padding-top:17px; }
-    .city-detail-copy .eyebrow { font-size:9px; letter-spacing:.12em; }
-    .city-detail-copy h4 { margin:5px 0 3px; color:var(--navy); font:600 16px var(--serif); }
-    .city-detail-copy p { margin:0; color:var(--muted); font-size:10px; line-height:1.6; }
-    .city-ideas { display:flex; flex-wrap:wrap; gap:6px; }
-    .city-ideas span { border:1px solid #e8e3d8; border-radius:16px; background:#fff; padding:6px 9px; color:#596779; font-size:9px; white-space:nowrap; }
-    .city-detail-link { color:#8f741e; font-size:10px; font-weight:700; white-space:nowrap; }
-    .city-detail-link span { margin-left:5px; }
-    .division-explorer { margin-top:42px; border-radius:12px; background:#f7f7f4; padding:24px; }
-    .division-explorer-heading { margin-bottom:18px; }
-    .division-explorer-heading h3 { margin:7px 0 5px; color:var(--navy); font:600 23px var(--serif); }
-    .division-explorer-heading p { margin:0; color:var(--muted); font-size:12px; }
-    .division-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
-    .division-card { overflow:hidden; }
-    .division-image { display:block; width:100%; height:145px; object-fit:cover; background:#e8edf0; }
-    .division-content { padding:18px 20px 20px; }
-    .division-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:13px; }
-    .division-heading h4 { margin:0; color:var(--navy); font:600 18px var(--serif); }
-    .division-heading a { flex:0 0 auto; color:#8f741e; font-size:11px; font-weight:700; }
-    .division-heading a span { margin-left:4px; }
-    .preview-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-    .preview-card { display:block; min-width:0; border:1px solid #e7eaf0; border-radius:7px; background:#fafbfc; padding:12px; color:inherit; text-decoration:none; transition:border-color .2s,transform .2s,box-shadow .2s; }
-    .preview-card:hover { transform:translateY(-2px); border-color:#d6c18a; box-shadow:0 8px 18px #0b1d360d; }
-    .preview-card h5 { margin:0 0 6px; color:var(--navy); font:600 12px var(--serif); }
-    .preview-card p { margin:0; color:#64748b; font-size:10px; line-height:1.55; }
-    .preview-highlights { display:grid; gap:4px; margin:9px 0 0; padding:0; list-style:none; }
-    .preview-highlights li { position:relative; padding-left:11px; color:#526174; font-size:9px; line-height:1.45; }
-    .preview-highlights li::before { position:absolute; top:.45em; left:0; width:4px; height:4px; border-radius:50%; background:var(--gold); content:''; }
-    .preview-link { display:block; margin-top:10px; color:#8f741e; font-size:9px; font-weight:700; }
-    .why { background:#f7f7f4; }
-    .center-heading { text-align: center; }
-    .center-heading .muted { font-size: 13px; }
-    .benefits { display: grid; grid-template-columns: repeat(4,1fr); gap: 17px; margin-top: 36px; }
-    .benefit { padding: 23px 20px; transition:transform .2s,box-shadow .2s; }
-    .benefit:hover { transform:translateY(-4px); box-shadow:0 16px 38px #0a192f12; }
-    .benefit-icon { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: #fbf5df; color: #a98719; font-size: 19px; }
-    .benefit h3 { margin: 15px 0 7px; color: var(--navy); font: 600 14px var(--serif); }
-    .benefit p { margin: 0; color: #778293; font-size: 11px; line-height: 1.7; }
-    .invitation { background: var(--navy); padding: 42px 0; color: #fff; }
-    .invitation-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-    .invitation h2 { margin: 8px 0 0; font: 500 28px var(--serif); }
-    .how-it-works { background:#fff; }
-    .how-heading { max-width:650px; margin-bottom:28px; }
-    .how-heading .section-title { margin-bottom:7px; }
-    .how-heading .muted { margin:0; font-size:13px; }
-    .steps-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
-    .step-card { position:relative; min-height:190px; border:1px solid #e7eaf0; border-radius:10px; background:linear-gradient(145deg,#fff,#fbfaf6); padding:20px; transition:transform .2s,border-color .2s,box-shadow .2s; }
-    .step-card:hover { transform:translateY(-3px); border-color:#d8c580; box-shadow:0 13px 28px #0a192f0d; }
-    .step-number { color:#a98719; font:600 11px var(--serif); letter-spacing:.12em; }
-    .step-icon { position:absolute; top:17px; right:18px; display:grid; width:34px; height:34px; place-items:center; border-radius:50%; background:#f7f1df; color:#957419; font-size:17px; }
-    .step-card h3 { margin:25px 0 7px; color:var(--navy); font:600 16px var(--serif); }
-    .step-card p { margin:0; color:#697586; font-size:11px; line-height:1.7; }
-    .steps-grid a { display:inline-block; margin-top:10px; color:#8f741e; font-size:10px; font-weight:700; }
-    .steps-grid a span { margin-left:5px; }
-    .sr-only { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0; }
-    @media (max-width: 850px) { .hero-layout { grid-template-columns:minmax(0,1.05fr) minmax(245px,.8fr); gap:22px; } .hero-note { padding:20px; } .services-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .service-image-wrap { min-height: 170px; } .benefits { grid-template-columns: repeat(2,1fr); } }
-    @media (max-width: 850px) { .city-spotlight { align-items:flex-start; flex-direction:column; gap:15px; } .city-copy { flex-basis:auto; } .city-list { justify-content:flex-start; } .city-detail { flex:0 0 auto; width:100%; grid-template-columns:1fr; gap:11px; } .city-detail-link { justify-self:start; } }
-    @media (max-width: 650px) { .hero { padding:42px 0; } .hero-slides img { object-position:62% center; } .slide-controls { position:relative; right:auto; bottom:auto; width:max-content; margin:14px 16px 0 auto; } .hero-layout { grid-template-columns:1fr; gap:22px; } .hero-copy { max-width:600px; } .hero-note { justify-self:start; width:min(100%,480px); } .steps-grid { grid-template-columns:1fr; } .step-card { min-height:0; } .services-grid { gap:14px; } .service-image-wrap { min-height:145px; } .benefits { gap:12px; } .benefit { padding:17px 14px; } .division-grid { grid-template-columns:1fr; } }
-    @media (max-width: 440px) { h1 { font-size: 34px; } .hero { padding:36px 0; } .slide-controls { right:auto; bottom:auto; margin-right:12px; } .hero-actions { align-items:flex-start; flex-direction:column; gap:12px; } .hero-note { padding:18px; } .hero-note h2 { font-size:25px; } .notify { width: 100%; } .notify input { width: 0; } .notify button { padding: 0 12px; } .invitation-inner { align-items: flex-start; flex-direction: column; } .benefits { grid-template-columns: 1fr 1fr; } .services-grid { grid-template-columns:1fr; } .service-image-wrap { min-height:175px; } .service-info { padding:17px; } .service-info h3 { font-size:19px; } .division-explorer { padding:16px; } .division-content { padding:15px; } .division-heading { align-items:flex-start; flex-direction:column; } .city-spotlight { padding:18px 15px; } .city-list { gap:7px; } .city-list button { padding:0 9px; } }
-    @media (prefers-reduced-motion: reduce) { .hero-slides img { animation:none; } }
+    :host{display:block}
+    .homepage{--home-ink:#10243f;--home-muted:#59697c;--home-gold:#d4a735;--home-line:#e4e9ef;color:var(--home-ink);background:#fff;font-family:var(--sans,Arial,sans-serif)}
+    .home-wrap{width:min(1160px,calc(100% - 48px));margin-inline:auto}
+    .eyebrow{display:block;color:#96751d;font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+    .home-hero{position:relative;isolation:isolate;display:flex;min-height:min(720px,calc(100svh - 78px));align-items:center;overflow:hidden;background:#10243f;color:#fff}
+    .hero-image{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+    .home-hero:after{position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#0b1d36e8 0%,#0b1d36c9 42%,#0b1d3654 74%,#0b1d3624 100%);content:''}
+    .hero-content{padding-block:90px 108px}
+    .hero-eyebrow{color:#f0d484}
+    .home-hero h1{max-width:780px;margin:20px 0 16px;color:#fff;font:700 clamp(42px,6.1vw,76px)/1.04 var(--serif,Georgia,serif);letter-spacing:-.035em}
+    .home-hero h1 span{color:#f0d484}
+    .home-hero p{max-width:670px;margin:0;color:#f0f3f6;font-size:clamp(15px,1.65vw,18px);line-height:1.75}
+    .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+    .button{display:inline-flex;min-height:48px;align-items:center;justify-content:center;gap:12px;border:1px solid transparent;border-radius:7px;padding:0 20px;font-size:13px;font-weight:800;text-decoration:none;transition:transform .2s,box-shadow .2s,background .2s}
+    .button:hover{transform:translateY(-2px)}
+    .button-gold{background:linear-gradient(110deg,#d2a12d,#f0d17a);color:#10243f;box-shadow:0 9px 22px #080f1c30}
+    .button-gold:hover{box-shadow:0 13px 28px #080f1c45}
+    .button-glass{border-color:#ffffff8c;background:#ffffff16;color:#fff}
+    .button-glass:hover{background:#ffffff2b}
+    .button-dark{background:var(--home-ink);color:#fff}
+    .button-dark:hover{background:#1b3c5a}
+    .button-outline{border-color:#bdc8d5;background:transparent;color:var(--home-ink)}
+    .button-outline:hover{border-color:var(--home-ink);background:#fff}
+    .hero-proof{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:45px;color:#e3e9ee;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+    .hero-proof i{width:4px;height:4px;border-radius:50%;background:#e2bf60}
+    .hero-scroll{position:absolute;right:max(24px,calc((100% - 1160px)/2));bottom:24px;display:flex;align-items:center;gap:10px;color:#fff;font-size:11px;font-weight:700;text-decoration:none}
+    .hero-scroll span{display:grid;width:28px;height:28px;place-items:center;border:1px solid #ffffff85;border-radius:50%}
+    .service-shortcuts{position:relative;z-index:2;margin-top:-1px;border-bottom:1px solid var(--home-line);background:#fff;scroll-margin-top:82px}
+    .shortcut-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+    .shortcut{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;min-height:100px;border-right:1px solid var(--home-line);padding:16px 20px;color:inherit;text-decoration:none;transition:background .2s}
+    .shortcut:first-child{border-left:1px solid var(--home-line)}
+    .shortcut:hover{background:#f7f8fb}
+    .shortcut-number{color:#b18a2d;font:700 13px var(--serif,Georgia,serif)}
+    .shortcut b,.shortcut small{display:block}
+    .shortcut b{font:700 14px var(--serif,Georgia,serif)}
+    .shortcut small{margin-top:4px;color:var(--home-muted);font-size:10px}
+    .shortcut-arrow{color:#a67f21;font-size:18px}
+    .about-section{padding:105px 0;background:#fff;scroll-margin-top:82px}
+    .about-layout{display:grid;grid-template-columns:.92fr 1.08fr;align-items:center;gap:clamp(40px,7vw,100px)}
+    .about-copy h2,.service-copy h2,.section-heading h2,.center-heading h2,.contact-copy h2{margin:12px 0 16px;color:var(--home-ink);font:600 clamp(32px,4.2vw,52px)/1.12 var(--serif,Georgia,serif);letter-spacing:-.025em}
+    .about-copy h2 em,.section-heading h2 em,.center-heading h2 em,.contact-copy h2 em{color:#a87f1b;font-style:normal}
+    .about-copy>p,.service-copy>p,.section-heading>div>p,.section-heading>p{color:var(--home-muted);font-size:14px;line-height:1.85}
+    .text-link{display:inline-flex;align-items:center;gap:10px;margin-top:10px;color:#8f6c18;font-size:13px;font-weight:800;text-decoration:none}
+    .text-link:hover{gap:15px}
+    .about-gallery{display:grid;grid-template-columns:1.15fr .85fr;align-items:center;gap:14px}
+    .about-gallery figure{position:relative;height:310px;margin:0;overflow:hidden;border-radius:14px;background:#e8edf2}
+    .about-gallery figure+figure{height:245px;margin-top:50px}
+    .about-gallery img,.travel-gallery img,.adventure-mosaic img,.parcel-gallery img,.food-photo-card img,.experience-card>img{width:100%;height:100%;object-fit:cover;transition:transform .45s}
+    .about-gallery figure:hover img,.travel-gallery figure:hover img,.adventure-mosaic figure:hover img,.parcel-gallery figure:hover img,.food-photo-card:hover img,.experience-card:hover>img{transform:scale(1.045)}
+    .about-gallery figcaption{position:absolute;inset:auto 0 0;padding:40px 15px 13px;background:linear-gradient(transparent,#071323c9);color:#fff;font-size:12px;font-weight:700}
+    .service-section{padding:100px 0;scroll-margin-top:82px}
+    .adventure-section{background:linear-gradient(140deg,#102a37,#173e3f 58%,#204c43);color:#fff}
+    .adventure-layout{display:grid;grid-template-columns:.78fr 1.22fr;align-items:center;gap:clamp(36px,6vw,82px)}
+    .adventure-section .eyebrow{color:#e2c36e}
+    .adventure-section .service-copy h2{color:#fff}
+    .adventure-section .service-copy>p{color:#d8e4e2}
+    .service-copy h2{margin-bottom:18px}
+    .service-points{display:grid;gap:9px;margin:24px 0}
+    .service-points span{display:flex;align-items:center;gap:10px;color:#e4eeeb;font-size:12px}
+    .service-points span:before{width:6px;height:6px;border-radius:50%;background:#e2c36e;content:''}
+    .adventure-mosaic{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:210px 175px;gap:12px}
+    .adventure-mosaic figure,.parcel-gallery figure{position:relative;overflow:hidden;margin:0;border-radius:12px;background:#dce4e5}
+    .adventure-mosaic .mosaic-1{grid-row:span 2}
+    .adventure-mosaic img,.parcel-gallery img{position:absolute;inset:0}
+    .adventure-mosaic figcaption,.parcel-gallery figcaption{position:absolute;inset:auto 0 0;padding:34px 13px 11px;background:linear-gradient(transparent,#061520d9);color:#fff;font-size:11px;font-weight:700}
+    .featured-line{display:flex;align-items:center;justify-content:space-between;gap:22px;margin-top:36px;border-top:1px solid #ffffff35;padding-top:22px}
+    .featured-line .eyebrow{font-size:9px}
+    .featured-line p{margin:5px 0 0;color:#d4e0dd;font-size:12px}
+    .featured-line>a{color:#f0d484;font-size:12px;font-weight:800;text-decoration:none}
+    .featured-line>a span{margin-left:7px}
+    .travel-section{background:#f6f7f9}
+    .section-heading{display:flex;align-items:end;justify-content:space-between;gap:32px;margin-bottom:32px}
+    .section-heading h2{margin-bottom:0}
+    .section-heading>div:last-child{max-width:510px}
+    .section-heading>div>p{margin:0 0 8px}
+    .travel-gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .travel-gallery figure{position:relative;height:250px;margin:0;overflow:hidden;border-radius:12px;background:#e2e8ec}
+    .travel-gallery figcaption{position:absolute;inset:auto 0 0;padding:46px 14px 14px;background:linear-gradient(transparent,#081827cf);color:#fff;font:700 14px var(--serif,Georgia,serif)}
+    .destination-bar{display:flex;flex-wrap:wrap;align-items:center;gap:13px 20px;margin-top:20px;border:1px solid #e3e7ed;border-radius:12px;background:#fff;padding:17px 20px}
+    .destination-bar>strong{font:700 13px var(--serif,Georgia,serif)}
+    .destination-tags{display:flex;flex:1;flex-wrap:wrap;gap:7px}
+    .destination-tags span{border-radius:24px;background:#f2f4f6;padding:7px 10px;color:#536274;font-size:10px;font-weight:700}
+    .destination-bar>a{color:#8f6c18;font-size:11px;font-weight:800;text-decoration:none;white-space:nowrap}
+    .parcel-section{background:#fff}
+    .parcel-layout{display:grid;grid-template-columns:1.08fr .92fr;align-items:center;gap:clamp(38px,7vw,92px)}
+    .parcel-gallery{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:195px 195px;gap:12px}
+    .parcel-photo-1{grid-column:span 2}
+    .parcel-copy .eyebrow{color:#a64f22}
+    .check-list{display:grid;gap:11px;margin:22px 0;padding:0;list-style:none}
+    .check-list li{position:relative;padding-left:25px;color:#4f5f72;font-size:12px;line-height:1.6}
+    .check-list li:before{position:absolute;top:1px;left:0;display:grid;width:17px;height:17px;place-items:center;border-radius:50%;background:#f8eadd;color:#a64f22;content:'✓';font-size:10px;font-weight:800}
+    .service-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+    .food-section{background:#fbf4ed}
+    .food-heading .eyebrow{color:#a75d33}
+    .food-heading>div:last-child{display:grid;justify-items:start;gap:12px}
+    .button-food{background:#a94324;color:#fff}
+    .button-food:hover{background:#87351d}
+    .food-gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+    .food-photo-card{position:relative;height:285px;overflow:hidden;border-radius:14px;background:#eaded3}
+    .food-photo-card:after{position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#1a120edb);content:''}
+    .food-photo-card img{position:absolute;inset:0}
+    .food-photo-card>div{position:absolute;z-index:1;inset:auto 15px 16px;color:#fff}
+    .food-photo-card span{font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+    .food-photo-card h3{margin:5px 0 0;font:700 18px var(--serif,Georgia,serif)}
+    .food-categories{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:17px}
+    .food-categories>span{margin-right:7px;color:#735440;font-size:11px;font-weight:800}
+    .food-categories b{border:1px solid #e7d8c8;border-radius:24px;background:#fff;padding:8px 12px;color:#624936;font-size:10px}
+    .experiences-section{padding:104px 0;background:#fff}
+    .experiences-heading{align-items:end}
+    .experiences-heading>p{max-width:350px;margin-bottom:3px}
+    .experience-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
+    .experience-card{display:flex;min-width:0;flex-direction:column;overflow:hidden;border:1px solid var(--home-line);border-radius:13px;background:#fff;color:inherit;text-decoration:none;box-shadow:0 8px 26px #10243f0a;transition:transform .2s,box-shadow .2s}
+    .experience-card:hover{transform:translateY(-4px);box-shadow:0 16px 34px #10243f18}
+    .experience-card>img{height:205px}
+    .experience-copy{display:flex;flex:1;flex-direction:column;align-items:flex-start;padding:17px}
+    .experience-copy>span{color:#98761e;font-size:9px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+    .experience-copy h3{margin:7px 0;color:var(--home-ink);font:700 18px var(--serif,Georgia,serif)}
+    .experience-copy p{margin:0;color:var(--home-muted);font-size:11px;line-height:1.65}
+    .experience-copy b{margin-top:auto;padding-top:14px;color:#8f6c18;font-size:10px}
+    .experience-copy b span{margin-left:5px}
+    .center-action{display:flex;justify-content:center;margin-top:28px}
+    .why-section{padding:92px 0;background:#f5f7fa}
+    .center-heading{text-align:center}
+    .center-heading h2{margin-bottom:0}
+    .benefit-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:35px}
+    .benefit-card{min-height:170px;border:1px solid #e2e7ed;border-radius:12px;background:#fff;padding:21px;transition:transform .2s,box-shadow .2s}
+    .benefit-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px #10243f10}
+    .benefit-number{color:#ad8521;font:700 12px var(--serif,Georgia,serif)}
+    .benefit-card h3{margin:20px 0 8px;color:var(--home-ink);font:700 15px var(--serif,Georgia,serif)}
+    .benefit-card p{margin:0;color:var(--home-muted);font-size:11px;line-height:1.7}
+    .how-section{padding:100px 0;background:#fff}
+    .how-heading h2{margin-bottom:0}
+    .how-heading>p{max-width:330px;margin-bottom:4px}
+    .how-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none;counter-reset:steps}
+    .how-grid li{position:relative;min-height:170px;border-top:3px solid #d5ab45;border-radius:5px 5px 12px 12px;background:#f7f8fa;padding:20px}
+    .how-grid li>span{color:#a9811f;font:700 12px var(--serif,Georgia,serif)}
+    .how-grid h3{margin:23px 0 7px;color:var(--home-ink);font:700 17px var(--serif,Georgia,serif)}
+    .how-grid p{margin:0;color:var(--home-muted);font-size:11px;line-height:1.7}
+    .testimonials-section{padding:96px 0;background:#10243f;color:#fff}
+    .testimonials-heading h2{color:#fff}
+    .testimonials-heading .eyebrow{color:#e2c36e}
+    .testimonials-heading>p{max-width:370px;color:#d0d9e3}
+    .testimonial-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+    .testimonial-card{border:1px solid #ffffff29;border-radius:12px;background:#ffffff0b;padding:21px}
+    .demo-label{display:inline-block;border:1px solid #e2c36e77;border-radius:20px;padding:5px 8px;color:#f0d484;font-size:8px;font-weight:800;letter-spacing:.1em}
+    .stars{margin-top:18px;color:#edca72;letter-spacing:3px;font-size:13px}
+    .testimonial-card blockquote{margin:12px 0 19px;color:#f1f3f5;font:500 17px/1.5 var(--serif,Georgia,serif)}
+    .testimonial-card>p{display:grid;gap:3px;margin:0;font-size:11px}
+    .testimonial-card>p span{color:#aebdca}
+    .contact-section{padding:104px 0;background:linear-gradient(120deg,#f3f6f9,#fffaf3);scroll-margin-top:82px}
+    .contact-layout{display:grid;grid-template-columns:.8fr 1.2fr;align-items:start;gap:clamp(36px,7vw,92px)}
+    .contact-copy h2{margin-bottom:14px}
+    .contact-copy>p{max-width:420px;color:var(--home-muted);font-size:13px;line-height:1.75}
+    .contact-email{display:inline-flex;align-items:center;gap:8px;margin-top:8px;color:#886817;font-size:13px;font-weight:800;text-decoration:none}
+    .newsletter{margin-top:36px;border-top:1px solid #dce2e8;padding-top:20px}
+    .newsletter h3{margin:0;color:var(--home-ink);font:700 17px var(--serif,Georgia,serif)}
+    .newsletter>p{margin:5px 0 12px;color:var(--home-muted);font-size:11px}
+    .newsletter form{display:flex;max-width:420px;border:1px solid #d4dce4;border-radius:7px;background:#fff;padding:4px}
+    .newsletter input{min-width:0;flex:1;border:0;background:transparent;padding:0 10px;font:inherit;font-size:12px}
+    .newsletter button{min-height:40px;border:0;border-radius:5px;background:var(--home-ink);padding:0 13px;color:#fff;font-size:11px;font-weight:800}
+    .form-feedback{color:#276247!important}
+    .contact-form{border:1px solid #e1e6ec;border-radius:15px;background:#fff;padding:clamp(20px,4vw,34px);box-shadow:0 18px 48px #10243f0d}
+    .contact-form h3{margin:0;color:var(--home-ink);font:700 23px var(--serif,Georgia,serif)}
+    .form-intro{margin:7px 0 20px;color:var(--home-muted);font-size:11px;line-height:1.6}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .form-grid label{display:grid;gap:6px;color:#3b4a5e;font-size:11px;font-weight:700}
+    .form-grid input,.form-grid select,.form-grid textarea{width:100%;min-width:0;border:1px solid #dbe1e8;border-radius:6px;background:#fff;padding:11px 12px;color:var(--home-ink);font:400 13px var(--sans,Arial,sans-serif)}
+    .form-grid input,.form-grid select{min-height:44px}
+    .form-grid textarea{resize:vertical}
+    .form-grid :is(input,select,textarea):focus{border-color:#b58d2b;outline:3px solid #d4a7352b}
+    .form-wide{grid-column:1/-1}
+    .contact-form>.button{margin-top:16px}
+    .legal-section{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-block:22px}
+    .legal-section details{border:1px solid #e3e8ee;border-radius:8px;background:#fff;padding:13px 15px;scroll-margin-top:95px}
+    .legal-section summary{color:#3a4b60;font-size:11px;font-weight:800;cursor:pointer}
+    .legal-section details p{margin:10px 0 2px;color:var(--home-muted);font-size:10px;line-height:1.7}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    :is(.homepage a,.homepage button,.homepage input,.homepage select,.homepage textarea,.homepage summary):focus-visible{outline:3px solid #d4a735;outline-offset:3px}
+    @media(max-width:1000px){.about-layout,.adventure-layout,.parcel-layout,.contact-layout{grid-template-columns:1fr 1fr;gap:34px}.adventure-layout{grid-template-columns:.85fr 1.15fr}.travel-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.travel-gallery figure{height:220px}.food-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.experience-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.benefit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shortcut{padding-inline:13px}}
+    @media(max-width:760px){.home-wrap{width:min(100% - 36px,1160px)}.home-hero{min-height:620px}.hero-content{padding-block:78px 95px}.home-hero:after{background:linear-gradient(90deg,#0b1d36e8 0%,#0b1d36c9 64%,#0b1d367a 100%)}.shortcut-grid{grid-template-columns:1fr 1fr}.shortcut{min-height:82px;border-bottom:1px solid var(--home-line)}.shortcut:nth-child(odd){border-left:1px solid var(--home-line)}.about-section,.service-section,.experiences-section,.how-section,.contact-section{padding-block:74px}.about-layout,.adventure-layout,.parcel-layout,.contact-layout{grid-template-columns:1fr}.about-gallery{max-width:620px}.adventure-mosaic{grid-template-rows:190px 155px}.parcel-gallery{max-width:650px}.section-heading{align-items:flex-start;flex-direction:column;gap:14px}.section-heading>div:last-child{max-width:620px}.travel-gallery figure{height:190px}.destination-bar{align-items:flex-start;flex-direction:column}.destination-tags{flex:auto}.experience-grid{gap:12px}.experience-card>img{height:180px}.how-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.testimonial-grid{grid-template-columns:1fr}.testimonial-card{padding:18px}.contact-copy{max-width:600px}}
+    @media(max-width:520px){.home-wrap{width:min(100% - 30px,1160px)}.home-hero{min-height:590px}.home-hero h1{font-size:clamp(40px,12vw,58px)}.hero-content{padding-block:68px 90px}.hero-proof{gap:8px;margin-top:32px;font-size:9px}.hero-scroll{right:15px;bottom:15px}.shortcut{grid-template-columns:auto 1fr auto;gap:8px;padding:12px 9px}.shortcut b{font-size:12px}.shortcut small{font-size:9px}.about-gallery{grid-template-columns:1fr 1fr;gap:8px}.about-gallery figure{height:220px}.about-gallery figure+figure{height:180px;margin-top:28px}.adventure-mosaic{grid-template-rows:155px 125px;gap:8px}.featured-line{align-items:flex-start;flex-direction:column}.travel-gallery{gap:8px}.travel-gallery figure{height:155px}.parcel-gallery{grid-template-rows:150px 135px;gap:8px}.food-gallery{gap:9px}.food-photo-card{height:210px}.food-photo-card>div{inset:auto 11px 12px}.food-photo-card h3{font-size:15px}.experience-grid{grid-template-columns:1fr}.experience-card>img{height:220px}.benefit-grid{gap:9px}.benefit-card{min-height:155px;padding:15px}.benefit-card h3{font-size:13px}.how-grid{grid-template-columns:1fr}.how-grid li{min-height:135px}.form-grid{grid-template-columns:1fr}.form-wide{grid-column:auto}.newsletter form{max-width:none}.legal-section{grid-template-columns:1fr}.service-actions{align-items:stretch;flex-direction:column}.service-actions .button{width:100%}}
+    @media(prefers-reduced-motion:reduce){.homepage *{scroll-behavior:auto!important;transition:none!important}}
   `]
 })
-export class HomeComponent implements OnDestroy {
+export class HomeComponent {
   readonly platform = inject(KenkeenPlatformService);
-  readonly slides = [
-    { name: 'Kenkeen Seva', image: '/assets/home-hero-background.png' },
-    { name: 'Adventure tours', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQR385oWt1Js5My59qgWwdpFj093DUdyYzFnWSVYyCXVw&s=10' },
-    { name: 'Travel', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTICcUOr-lEusST5So8ErOSs3_lpFbExgmH0Ec_3fli7w&s=10' },
-    { name: 'Parcel courier', image: 'https://as2.ftcdn.net/jpg/05/18/94/01/1000_F_518940142_G1QWOZ3hucEtiHqApfCLV5chMMbRfD1O.jpg' },
-    { name: 'Food delivery', image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1000&q=85' }
-  ];
-  readonly activeSlide = signal(0);
-  private readonly slideTimer = setInterval(() => this.showNextSlide(), 5000);
-  readonly citySpotlights: Record<string, CitySpotlight> = {
-    Bengaluru: { region: 'Karnataka', headline: 'A little closer to the Western Ghats.', copy: 'Mix city plans with heritage walks, hill trails and Karnataka favourites.', ideas: ['Nandi Hills', 'Hampi heritage', 'Mysuru'] },
-    Mumbai: { region: 'Maharashtra', headline: 'Coast, caves and hill escapes.', copy: 'Find inspiration from Mumbai’s waterfront, island heritage and nearby Sahyadri hills.', ideas: ['Elephanta Caves', 'Lonavala', 'Pav bhaji'] },
-    Delhi: { region: 'Delhi NCR', headline: 'A gateway to North India.', copy: 'Start with Old Delhi’s lanes, then look toward Rajasthan forts and Himalayan foothills.', ideas: ['Old Delhi', 'Jaipur', 'Rishikesh'] },
-    Hyderabad: { region: 'Telangana', headline: 'Heritage and Deccan flavour.', copy: 'Explore the old city, historic forts and the food traditions Hyderabad is known for.', ideas: ['Charminar', 'Warangal', 'Dum biryani'] },
-    Chennai: { region: 'Tamil Nadu', headline: 'Temple towns meet the Coromandel coast.', copy: 'Plan a coastal day out or discover the architecture and food culture of Tamil Nadu.', ideas: ['Mahabalipuram', 'Marina Beach', 'Madurai'] },
-    Pune: { region: 'Maharashtra', headline: 'Take the scenic road out.', copy: 'Pair Pune’s cultural scene with Sahyadri forts, hill routes and regional comfort food.', ideas: ['Sinhagad Fort', 'Lonavala', 'Misal pav'] },
-    Kochi: { region: 'Kerala', headline: 'Backwaters, heritage and highlands.', copy: 'Use Kochi as a starting point for coastal history, boat journeys and green hill country.', ideas: ['Fort Kochi', 'Alappuzha', 'Munnar'] }
-  };
-  email = '';
-  readonly feedback = signal('');
   readonly services = [
-    { id: 'adventures', name: 'Adventure Tours', caption: 'Find your wild', description: 'Guided outdoor escapes, from easy day hikes to memorable multi-day trips.', route: '/adventure', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQR385oWt1Js5My59qgWwdpFj093DUdyYzFnWSVYyCXVw&s=10' },
-    { id: 'travel', name: 'Travel', caption: 'The journey, made easy', description: 'Compare buses, flights and cabs, then keep your trip details together.', route: '/travel', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTICcUOr-lEusST5So8ErOSs3_lpFbExgmH0Ec_3fli7w&s=10' },
-    { id: 'parcel', name: 'Parcel Courier', caption: 'There, with care', description: 'Arrange a careful pickup and stay informed from collection to delivery.', route: '/parcel', image: 'https://as2.ftcdn.net/jpg/05/18/94/01/1000_F_518940142_G1QWOZ3hucEtiHqApfCLV5chMMbRfD1O.jpg' },
-    { id: 'food', name: 'Food Delivery', caption: 'A little joy, delivered', description: 'Find local favourites and have a fresh meal delivered to your door.', route: '/food', image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1000&q=85' }
+    { number: '01', name: 'Adventure', tagline: 'Find your wild', route: '/adventure' },
+    { number: '02', name: 'Tours & Travels', tagline: 'The journey, made easy', route: '/travel' },
+    { number: '03', name: 'Parcel & Courier', tagline: 'There, with care', route: '/parcel' },
+    { number: '04', name: 'Food Delivery', tagline: 'A little joy, delivered', route: '/food' }
   ];
-  readonly divisions: Division[] = [
-    { name: 'Adventure Tours', route: '/adventure', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQR385oWt1Js5My59qgWwdpFj093DUdyYzFnWSVYyCXVw&s=10', imageAlt: 'Guided outdoor adventure trip', previews: [
-      { name: 'Guided treks', description: 'Small-group mountain and forest hikes led by local guides, with clear routes and difficulty levels.', route: '/adventure/treks', highlights: ['Day hikes and multi-day trips', 'Guide, safety gear and route support'] },
-      { name: 'Water & wildlife', description: 'Explore rafting, kayaking, coastal dives, safaris and nature walks through curated excursions.', route: '/adventure/water-wildlife', highlights: ['Choose an activity and destination', 'Guided experiences with trip details'] }
-    ] },
-    { name: 'Travel', route: '/travel', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTICcUOr-lEusST5So8ErOSs3_lpFbExgmH0Ec_3fli7w&s=10', imageAlt: 'A journey planned for the road', previews: [
-      { name: 'Buses, flights & cabs', description: 'Search by route and date, compare travel options, then choose seats or cabin preferences.', route: '/travel/transport', highlights: ['Luxury buses and flight options', 'Trip dates, passengers and seat choices'] },
-      { name: 'Pilgrimage & heritage', description: 'Plan intercity rides, outstation cabs, temple visits and journeys to popular destinations.', route: '/travel/pilgrimage', highlights: ['Popular routes and featured places', 'Cab choices and pilgrimage details'] }
-    ] },
-    { name: 'Parcel Courier', route: '/parcel', image: 'https://as2.ftcdn.net/jpg/05/18/94/01/1000_F_518940142_G1QWOZ3hucEtiHqApfCLV5chMMbRfD1O.jpg', imageAlt: 'Parcel courier pickup service', previews: [
-      { name: 'Pickup & delivery', description: 'Enter pickup and drop-off details, parcel category and weight to get an estimate and schedule collection.', route: '/parcel/delivery-options', highlights: ['Home, office or shop collection', 'Choose express or same-day delivery'] },
-      { name: 'Packing & acceptance', description: 'Follow practical packing guidance and check which items can be accepted before arranging a pickup.', route: '/parcel/packaging', highlights: ['Prepare packages for safe handling', 'Review restricted and hazardous items'] }
-    ] },
-    { name: 'Food Delivery', route: '/food', image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1000&q=85', imageAlt: 'A freshly prepared meal ready to enjoy', previews: [
-      { name: 'Local menus', description: 'Browse nearby restaurants, menus and signature dishes, with useful delivery and rating details.', route: '/food/menus', highlights: ['Search by dish or restaurant', 'Filter by cuisine and dietary preference'] },
-      { name: 'Order & delivery', description: 'Add meals to your cart, review the order total and place delivery from one simple flow.', route: '/food/delivery', highlights: ['Adjust quantities and review fees', 'Find your placed order in My Bookings'] }
-    ] }
+  readonly aboutPhotos: HomePhoto[] = [
+    { src: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=85', alt: 'Friends enjoying time together outdoors', label: 'Make room for good moments' },
+    { src: 'https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=700&q=85', alt: 'A traveler looking out across a wide landscape', label: 'Find somewhere new' }
+  ];
+  readonly adventurePhotos: HomePhoto[] = [
+    { src: 'https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1000&q=85', alt: 'Hikers following a trail through the mountains', label: 'Mountain trekking' },
+    { src: 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?auto=format&fit=crop&w=900&q=85', alt: 'Tents set up at a quiet forest campsite', label: 'Forest camping' },
+    { src: 'https://images.unsplash.com/photo-1549366021-9f761d450615?auto=format&fit=crop&w=900&q=85', alt: 'Wildlife in a natural grassland habitat', label: 'Wildlife safari' },
+    { src: 'https://images.unsplash.com/photo-1530866495561-507c9faab2ed?auto=format&fit=crop&w=900&q=85', alt: 'A white-water rafting trip on a fast river', label: 'River rafting' }
+  ];
+  readonly travelPhotos: HomePhoto[] = [
+    { src: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1000&q=85', alt: 'Snow-capped peaks above a mountain destination', label: 'Beautiful destinations' },
+    { src: 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1000&q=85', alt: 'A quiet lake beneath high mountain slopes', label: 'Mountain escapes' },
+    { src: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1000&q=85', alt: 'Palm-lined beach and clear coastal water', label: 'Coastal holidays' },
+    { src: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1000&q=85', alt: 'A family spending time together outdoors', label: 'Family getaways' }
+  ];
+  readonly parcelPhotos: HomePhoto[] = [
+    { src: '/assets/parcel-hero.png', alt: 'Courier handing a carefully packed parcel to a customer', label: 'Simple handover' },
+    { src: 'https://images.unsplash.com/photo-1580674285054-bed31e145f59?auto=format&fit=crop&w=900&q=85', alt: 'A courier preparing a parcel for delivery', label: 'Courier pickup' },
+    { src: 'https://images.unsplash.com/photo-1607082349566-187342175e2f?auto=format&fit=crop&w=900&q=85', alt: 'A package wrapped and ready to be sent', label: 'Careful packaging' },
+    { src: 'https://images.unsplash.com/photo-1566576721346-d4a3b4eaeb55?auto=format&fit=crop&w=900&q=85', alt: 'Packages organised for sorting and dispatch', label: 'Ready for dispatch' }
+  ];
+  readonly foodPhotos = [
+    { src: 'https://images.unsplash.com/photo-1630383249896-424e482df921?auto=format&fit=crop&w=900&q=85', alt: 'South Indian dosa served with chutney', label: 'South Indian', title: 'A crisp local classic' },
+    { src: 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=900&q=85', alt: 'A rich North Indian curry with fresh herbs', label: 'North Indian', title: 'Comfort in every bite' },
+    { src: 'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=85', alt: 'A freshly prepared traditional meal with vegetables', label: 'Traditional meals', title: 'Made for sharing' },
+    { src: 'https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=900&q=85', alt: 'Freshly glazed pastries and sweet treats', label: 'Snacks & desserts', title: 'A little something sweet' }
+  ];
+  readonly experiences: HomeExperience[] = [
+    { name: 'Hampi Heritage Exploration', description: 'Ancient stonework, riverside trails and a landscape made for slow discovery.', service: 'Adventure', route: '/adventure/trips', src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSy8kFj7hfbho7yWN5IIKkJTHSe1nKYsDd3APx3drT6qQ&s=10', alt: 'Historic Indian architecture framed by gardens', label: 'Heritage' },
+    { name: 'Kabini Wildlife Experience', description: 'A chance to explore forest country and its remarkable wildlife.', service: 'Adventure', route: '/adventure/trips', src: 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=900&q=85', alt: 'Wild animals gathered near a forest water source', label: 'Wildlife' },
+    { name: 'Coorg Hill Station', description: 'Green hills, coffee country and refreshing Western Ghats air.', service: 'Travel', route: '/travel/places', src: 'https://images.unsplash.com/photo-1593693397690-362cb9666fc2?auto=format&fit=crop&w=900&q=85', alt: 'Lush tea and coffee plantations on a hillside', label: 'Hill escape' },
+    { name: 'Gokarna Beach Escape', description: 'Take the slower route to a quiet stretch of the Karnataka coast.', service: 'Travel', route: '/travel/places', src: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=85', alt: 'A peaceful beach with turquoise water', label: 'Coastal break' },
+    { name: 'Mountain Trekking', description: 'Trade the everyday for fresh air, open trails and mountain views.', service: 'Adventure', route: '/adventure/trips', src: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=85', alt: 'A dramatic mountain summit beneath a starry sky', label: 'On the trail' },
+    { name: 'Weekend Family Trips', description: 'Make an easy weekend count with a little time somewhere different.', service: 'Travel', route: '/travel/places', src: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=900&q=85', alt: 'A calm mountain lake surrounded by green hills', label: 'Weekend away' }
   ];
   readonly benefits = [
-    { icon: '◎', title: 'One account, all of it', copy: 'A single, seamless experience across every Kenkeen service.' },
-    { icon: '⌖', title: 'Know where things are', copy: 'Follow your bookings and deliveries, all in real time.' },
-    { icon: '✦', title: 'People you can trust', copy: 'Thoughtfully chosen partners who care about the details.' },
-    { icon: '♡', title: 'Here when you need us', copy: 'Real help and thoughtful support, around the clock.' }
+    { number: '01', title: 'Multiple Services in One Platform', copy: 'Adventure, travel, courier and food in one easy-to-find place.' },
+    { number: '02', title: 'Easy Access and Navigation', copy: 'Clear service pages help you get to the right details quickly.' },
+    { number: '03', title: 'Convenient Booking and Enquiries', copy: 'Explore options and share the details that matter to your plans.' },
+    { number: '04', title: 'Memorable Customer Experiences', copy: 'Thoughtful previews help you choose with greater confidence.' }
   ];
-  citySpotlight(): CitySpotlight {
-    return this.citySpotlights[this.platform.selectedCity()];
-  }
-
-  showSlide(index: number): void {
-    this.activeSlide.set(index);
-  }
-
-  showPreviousSlide(): void {
-    this.activeSlide.update(index => (index - 1 + this.slides.length) % this.slides.length);
-  }
-
-  showNextSlide(): void {
-    this.activeSlide.update(index => (index + 1) % this.slides.length);
-  }
-
-  ngOnDestroy(): void {
-    clearInterval(this.slideTimer);
-  }
+  readonly steps = [
+    { number: '01', title: 'Explore', copy: 'Discover the service that fits your next idea.' },
+    { number: '02', title: 'Choose', copy: 'Select an experience, destination or delivery option.' },
+    { number: '03', title: 'Book or Enquire', copy: 'Share your requirements and preferred details.' },
+    { number: '04', title: 'Enjoy', copy: 'Look forward to the journey, delivery or meal ahead.' }
+  ];
+  readonly testimonials = [
+    { quote: 'It was easy to find an experience that felt right for our weekend.', name: 'Demo customer 1', service: 'Adventure preview' },
+    { quote: 'Having the travel details together made planning feel simpler.', name: 'Demo customer 2', service: 'Travel preview' },
+    { quote: 'The service information made it clear what to do next.', name: 'Demo customer 3', service: 'Courier preview' }
+  ];
+  readonly newsletterFeedback = signal('');
+  newsletterEmail = '';
+  contact = { name: '', email: '', phone: '', service: '', message: '' };
 
   subscribe(): void {
-    const success = this.platform.addLead(this.email);
-    this.feedback.set(success ? 'You’re on the list. We’ll be in touch when we launch!' : 'Please enter a valid email address.');
+    const saved = this.platform.addLead(this.newsletterEmail);
+    this.newsletterFeedback.set(saved
+      ? 'Thanks — your email has been saved on this device for launch updates.'
+      : 'Please enter a valid email address.');
+  }
+
+  sendEnquiry(): void {
+    const subject = encodeURIComponent(`${this.contact.service} enquiry from ${this.contact.name.trim()}`);
+    const body = encodeURIComponent([
+      `Name: ${this.contact.name.trim()}`,
+      `Email: ${this.contact.email.trim()}`,
+      `Phone: ${this.contact.phone.trim()}`,
+      `Service: ${this.contact.service}`,
+      '',
+      this.contact.message.trim()
+    ].join('\n'));
+    window.location.href = `mailto:hello@kenkeen.com?subject=${subject}&body=${body}`;
   }
 }

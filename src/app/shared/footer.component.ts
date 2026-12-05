@@ -11,20 +11,27 @@ import { RouterLink } from '@angular/router';
       <div class="container footer-inner">
         <div class="footer-brand">
           <div class="footer-logo">♛ <span>KENKEEN SEVA</span></div>
-          <p>One name. Four ways to make life easier.</p>
+          <p>Explore more. Experience more. Live more.</p>
           <small>KENKEEN SEVA (OPC) PRIVATE LIMITED<br>Made for the journeys that matter.</small>
         </div>
         <div class="service-list">
-          <a routerLink="/adventure"><span>⌁</span><b>Explore the Extraordinary</b><small>Adventure Tours</small></a>
-          <a routerLink="/travel"><span>✈</span><b>Travel with Ease</b><small>Travel Booking</small></a>
-          <a routerLink="/parcel"><span>▣</span><b>Send with Confidence</b><small>Parcel Courier</small></a>
-          <a routerLink="/food"><span>♨</span><b>Get Good Food Delivered</b><small>Food Delivery</small></a>
+          <a routerLink="/adventure"><span>01</span><b>Adventure</b><small>Explore outdoor experiences</small></a>
+          <a routerLink="/travel"><span>02</span><b>Tours &amp; Travels</b><small>Find your next destination</small></a>
+          <a routerLink="/parcel"><span>03</span><b>Parcel &amp; Courier</b><small>Send with confidence</small></a>
+          <a routerLink="/food"><span>04</span><b>Food Delivery</b><small>Good food, delivered fresh</small></a>
         </div>
         <div class="contact">
-          <h3>Stay connected</h3>
+          <h3>Let’s stay in touch</h3>
           <p>Questions or just saying hello?</p>
           <a href="mailto:hello@kenkeen.com">hello&#64;kenkeen.com</a>
           <a routerLink="/orders">Manage your bookings →</a>
+          <a routerLink="/" fragment="about">About Kenkeen Seva</a>
+          <a routerLink="/" fragment="contact">Contact us</a>
+          <div class="footer-links">
+            <a routerLink="/" fragment="privacy-policy">Privacy Policy</a>
+            <a routerLink="/" fragment="terms-and-conditions">Terms &amp; Conditions</a>
+          </div>
+          <small class="social-note">Social profile links will be added when official accounts are confirmed.</small>
         </div>
       </div>
       <div class="container copyright"><span>© {{ year }} Kenkeen Seva (OPC) Private Limited</span><span>Thoughtfully made for India <i>✦</i></span></div>
@@ -45,6 +52,8 @@ import { RouterLink } from '@angular/router';
     .contact h3 { margin: 0 0 11px; font: 500 17px var(--serif); }
     .contact p, .contact a { display: block; color: #aeb8c6; font-size: 11px; line-height: 1.8; }
     .contact a { color: var(--gold-light); }
+    .contact .footer-links { display: grid; gap: 2px; margin-top: 10px; border-top: 1px solid #ffffff20; padding-top: 9px; }
+    .contact .social-note { display: block; margin-top: 10px; color: #8996a7; font-size: 9px; line-height: 1.5; }
     .copyright { display: flex; justify-content: space-between; margin-top: 45px; border-top: 1px solid #ffffff20; padding-top: 17px; color: #8996a7; font-size: 10px; }
     .copyright i { color: var(--gold); font-style: normal; }
     @media (max-width: 780px) { .footer-inner { grid-template-columns: 1fr 1.5fr; gap: 30px; } .contact { grid-column: 1/-1; } }
