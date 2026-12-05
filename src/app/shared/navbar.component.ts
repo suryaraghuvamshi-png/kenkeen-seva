@@ -30,10 +30,11 @@ import { KenkeenPlatformService } from './kenkeen-platform.service';
           <a routerLink="/food" routerLinkActive="active" (click)="menuOpen.set(false)">Food Delivery</a>
           <a routerLink="/" fragment="about" (click)="menuOpen.set(false)">About Us</a>
           <a routerLink="/" fragment="contact" (click)="menuOpen.set(false)">Contact Us</a>
-          <a class="explore-nav" routerLink="/" fragment="services" (click)="menuOpen.set(false)">Explore Services</a>
           <a routerLink="/reviews" routerLinkActive="active" (click)="menuOpen.set(false)">Reviews</a>
           <a class="bookings-link" routerLink="/orders" (click)="menuOpen.set(false)">My Bookings <span *ngIf="platform.orderCount()">{{ platform.orderCount() }}</span></a>
           <a class="account-link" routerLink="/account" (click)="menuOpen.set(false)">{{ platform.currentUser()?.name || 'Log in / Sign up' }}</a>
+          <a class="explore-nav" routerLink="/" fragment="services" (click)="menuOpen.set(false)">Explore Services</a>
+
         </nav>
       </div>
       <!-- <div class="launch-strip"><span>✦</span> A new experience is on the way <span class="strip-dot"></span> Join us at launch</div> -->
