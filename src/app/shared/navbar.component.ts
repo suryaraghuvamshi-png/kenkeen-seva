@@ -13,7 +13,7 @@ import { KenkeenPlatformService } from './kenkeen-platform.service';
       <div class="container nav-inner">
         <a class="brand" routerLink="/" aria-label="Kenkeen Seva home">
           <img class="brand-mark" src="https://static.wixstatic.com/media/042ffa_f8296612db064bc4baf4d35b56b6a29b~mv2.png/v1/crop/x_0,y_0,w_2000,h_1967/fill/w_980,h_964,al_c,q_90,usm_0.66_1.00_0.01,enc_avif,quality_auto/logo.png" alt="Kenkeen Seva logo" referrerpolicy="no-referrer">
-          <span><strong>KENKEEN SEVA</strong><small>(OPC) PRIVATE LIMITED</small></span>
+          <span><strong>KENKEEN SEVA</strong><small>PRIVATE LIMITED</small></span>
         </a>
         <div class="nav-controls">
          

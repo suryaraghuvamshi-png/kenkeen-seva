@@ -992,10 +992,20 @@ export const AX_STYLES = `
 .ax .btn-light{background:#fff;color:var(--ink)}
 .ax .link{border:0;background:none;padding:6px;color:inherit;text-decoration:underline;font-size:13px}
 
-.ax .ax-hero{background:linear-gradient(180deg,#0b1d36b8 20%,#0b1d367a 60%,#153b3ad9),url('/assets/adventure-hero.png') center/cover;padding:64px 0 34px;color:#fff}
+// .ax .ax-hero{background:linear-gradient(180deg,#0b1d36b8 20%,#0b1d367a 60%,#153b3ad9),url('/assets/adventure-hero.png') center/cover;padding:64px 0 34px;color:#fff}
+.ax .ax-hero {
+  background: linear-gradient(180deg, #0b1d3640 20%, #0b1d3633 60%, #153b3a73),
+              url('/assets/adventure-hero.png') center/cover;
+  padding: 64px 0 34px;
+  color: #fff;
+}
+
 .ax .hero-top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:48px;align-items:end}
 .ax .ax-hero h1{font-size:clamp(44px,7vw,84px);font-weight:800;line-height:.98;color:#fff}
 .ax .hero-top p{max-width:560px;margin:18px 0 0;color:#d3dfe3;font-size:17px}
+.ax .overview-kicker{display:block;margin-bottom:10px;color:#a27c1c;font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.ax .overview-hero .overview-kicker,.ax .overview-hero h1 span{color:#f0d484}
+.ax .overview-hero .hero-top{align-items:center}
 .ax .finder{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-radius:14px;background:#fff;padding:18px;color:var(--ink)}
 .ax .finder label,.ax .filters label{display:grid;gap:5px;font-size:12px;font-weight:700}
 .ax .finder .btn{grid-column:1/-1}
@@ -1021,6 +1031,26 @@ export const AX_STYLES = `
 .ax .head{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:26px}
 .ax .head h2,.ax .faq h2{font-size:clamp(28px,3.6vw,40px);font-weight:800;line-height:1.1}
 .ax .head p{max-width:430px;margin:0;color:var(--text);font-size:14px}
+.ax .overview-intro{padding:0 0 42px;background:var(--ice)}
+.ax .overview-intro-inner{position:relative;display:grid;grid-template-columns:.8fr 1.2fr;gap:24px;align-items:center;margin-top:-1px;border-radius:16px;background:#fff;padding:26px;box-shadow:0 12px 32px #0b1d3610}
+.ax .overview-define h2{max-width:420px;font-size:clamp(26px,3.2vw,38px);font-weight:800;line-height:1.08}
+.ax .overview-define p{max-width:440px;margin:13px 0;color:var(--text);font-size:14px}
+.ax .overview-define .text-link{color:var(--pine);font-size:13px;font-weight:700;text-decoration:none}
+.ax .overview-define .text-link span{margin-left:5px}
+.ax .overview-photos{margin:0}
+.ax .overview-photos figure{height:210px}
+.ax .overview-photos figcaption{font-size:15px}
+.ax .overview-quick{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ax .overview-quick a{position:relative;display:grid;gap:5px;min-height:84px;border:1px solid var(--rule);border-radius:10px;background:#f8fafb;padding:15px 34px 14px 15px;color:var(--ink);text-decoration:none;transition:background .18s,border-color .18s,transform .18s}
+.ax .overview-quick a:hover{transform:translateY(-2px);border-color:#b9c9c6;background:#f0f5f3}
+.ax .overview-quick b{font:700 14px var(--display)}
+.ax .overview-quick span{color:var(--text);font-size:11px;line-height:1.4}
+.ax .overview-quick i{position:absolute;top:15px;right:13px;color:var(--pine);font-style:normal}
+.ax .overview-featured{padding:52px 0;background:#fff}
+.ax .overview-featured .head{align-items:end}
+.ax .overview-featured .head>div{max-width:560px}
+.ax .overview-featured .head h2{font-size:clamp(28px,3.6vw,40px)}
+.ax .overview-featured .head p{max-width:360px}
 .ax .ways{background:#fff}
 .ax .way-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--rule);border-radius:12px;overflow:hidden}
 .ax .way{display:flex;flex-direction:column;gap:8px;border:0;border-right:1px solid var(--rule);background:#fff;padding:18px 13px;text-align:left;color:var(--ink)}
@@ -1171,9 +1201,9 @@ export const AX_STYLES = `
 .ax .full{width:100%}
 .ax .notice{color:var(--pine);font-size:13px}
 .ax .toast{position:fixed;z-index:1100;right:20px;bottom:20px;max-width:min(440px,calc(100vw - 40px));border-radius:9px;background:var(--ink);padding:14px 18px;color:#fff;font-size:13px;overflow-wrap:anywhere}
-@media(max-width:1050px){.ax .way-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule)}.ax .way{border:0}.ax .filters{grid-template-columns:repeat(3,minmax(0,1fr))}.ax .safety-grid{grid-template-columns:1fr 1fr}}
-@media(max-width:900px){.ax .hero-top,.ax .faq-wrap{grid-template-columns:minmax(0,1fr);gap:26px}.ax .grid,.ax .review-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ax .detail-layout{grid-template-columns:minmax(0,1fr)}.ax .booking{position:static}.ax .jump{display:inline-flex}}
-@media(max-width:650px){.ax .ax-hero{padding-top:40px}.ax .head{flex-direction:column;align-items:start;gap:8px}.ax .finder,.ax .grid,.ax .review-grid,.ax .safety-grid,.ax .paths,.ax .two,.ax .cards{grid-template-columns:minmax(0,1fr)}.ax .filters{grid-template-columns:repeat(2,minmax(0,1fr))}.ax .way-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ax .photos{grid-template-columns:1fr 1fr}.ax .photos figure{height:140px}.ax .photos figure:first-child{grid-column:1/-1;height:190px}.ax .ridge-chart{gap:2px;height:150px}.ax .peak span{clip-path:none}.ax .ridge-readout{flex-wrap:wrap;gap:10px}.ax .ridge-readout div{flex-basis:100%}.ax .overlay{padding:6px}.ax .detail-layout{padding:16px}.ax .thumbs{padding:10px 16px;flex-wrap:wrap}.ax .thumbs button{width:58px;height:42px}.ax .stats{grid-template-columns:1fr 1fr}.ax .season ol{grid-template-columns:repeat(6,minmax(0,1fr))}.ax .compare-tray{flex-wrap:wrap}}
+@media(max-width:1050px){.ax .way-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule)}.ax .way{border:0}.ax .filters{grid-template-columns:repeat(3,minmax(0,1fr))}.ax .safety-grid{grid-template-columns:1fr 1fr}.ax .overview-quick{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.ax .hero-top,.ax .faq-wrap,.ax .overview-intro-inner{grid-template-columns:minmax(0,1fr);gap:26px}.ax .grid,.ax .review-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ax .detail-layout{grid-template-columns:minmax(0,1fr)}.ax .booking{position:static}.ax .jump{display:inline-flex}.ax .overview-quick{grid-column:auto}}
+@media(max-width:650px){.ax .ax-hero{padding-top:40px}.ax .head{flex-direction:column;align-items:start;gap:8px}.ax .finder,.ax .grid,.ax .review-grid,.ax .safety-grid,.ax .paths,.ax .two,.ax .cards{grid-template-columns:minmax(0,1fr)}.ax .filters{grid-template-columns:repeat(2,minmax(0,1fr))}.ax .way-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ax .photos{grid-template-columns:1fr 1fr}.ax .photos figure{height:140px}.ax .photos figure:first-child{grid-column:1/-1;height:190px}.ax .overview-intro-inner{padding:17px}.ax .overview-photos{grid-template-columns:1fr 1fr}.ax .overview-photos figure{height:140px}.ax .overview-photos figure:first-child{grid-column:auto;height:140px}.ax .overview-quick{gap:7px}.ax .overview-quick a{min-height:84px;padding:12px 26px 12px 11px}.ax .overview-quick b{font-size:12px}.ax .overview-quick span{font-size:10px}.ax .overview-featured{padding:38px 0}.ax .ridge-chart{gap:2px;height:150px}.ax .peak span{clip-path:none}.ax .ridge-readout{flex-wrap:wrap;gap:10px}.ax .ridge-readout div{flex-basis:100%}.ax .overlay{padding:6px}.ax .detail-layout{padding:16px}.ax .thumbs{padding:10px 16px;flex-wrap:wrap}.ax .thumbs button{width:58px;height:42px}.ax .stats{grid-template-columns:1fr 1fr}.ax .season ol{grid-template-columns:repeat(6,minmax(0,1fr))}.ax .compare-tray{flex-wrap:wrap}}
 
 .ax .subnav{position:sticky;top:0;z-index:30;background:var(--ink);color:#fff;box-shadow:0 2px 14px #06111f40}
 .ax .subnav .container{display:flex;align-items:center;gap:6px;overflow-x:auto;padding-block:8px;scrollbar-width:none;-ms-overflow-style:none}
@@ -1305,14 +1335,14 @@ export class TripCardComponent {
     <div class="ax">
       <nav class="subnav" aria-label="Adventure sections">
         <div class="container">
-          <a routerLink="/adventure" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Overview</a>
+          <a routerLink="/adventure" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Advanture Overview</a>
           <a routerLink="/adventure/trips" routerLinkActive="active">All trips</a>
           <a routerLink="/adventure/compare" routerLinkActive="active">Compare <span class="count">{{ store.compareNames().length }}</span></a>
           <a routerLink="/adventure/reviews" routerLinkActive="active">Reviews</a>
           <a routerLink="/adventure/safety" routerLinkActive="active">Safety &amp; FAQ</a>
           <span class="spacer"></span>
-          <a routerLink="/adventure/treks">Guided treks</a>
-          <a routerLink="/adventure/water-wildlife">Water &amp; wildlife</a>
+          <!-- <a routerLink="/adventure/treks">Guided treks</a> -->
+          <!-- <a routerLink="/adventure/water-wildlife">Water &amp; wildlife</a> -->
         </div>
       </nav>
 
@@ -1353,14 +1383,15 @@ export class AdventuresShellComponent {
 /** /adventure — the landing page. Everything deeper lives on its own page. */
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, TripCardComponent],
   template: `
-    <header class="ax-hero">
+    <header class="ax-hero overview-hero">
       <div class="container">
         <div class="hero-top">
           <div>
-            <h1>Pick your altitude.</h1>
-            <p>Guided treks, rivers, reefs, wildlife and heritage walks across India, Nepal, Bhutan and Sri Lanka, from the shoreline to high mountain passes.</p>
+            <span class="overview-kicker">Kenkeen Adventures</span>
+            <h1>Find your next<br><span>great escape.</span></h1>
+            <p>Guided treks, wildlife, water and heritage experiences, thoughtfully planned across India and beyond.</p>
           </div>
           <form class="finder" (submit)="$event.preventDefault(); search()">
             <label>Where or what<input type="search" name="query" [(ngModel)]="store.query" placeholder="Try Spiti, rafting or temple"></label>
@@ -1374,7 +1405,7 @@ export class AdventuresShellComponent {
           </form>
         </div>
 
-        <section class="ridge" aria-label="Trips arranged by highest elevation">
+        <!-- <section class="ridge" aria-label="Trips arranged by highest elevation">
           <div class="ridge-head">
             <h2>Every trip, by highest point</h2>
             <span class="key"><i></i> Best season includes {{ store.months[store.currentMonth] }}</span>
@@ -1390,7 +1421,7 @@ export class AdventuresShellComponent {
             <a class="btn btn-light" [routerLink]="store.tripLink(store.peak())">View this trip</a>
           </div>
           <p class="ridge-note">Select a bar to preview a trip. Balloon flight height and bungee drop are not ground elevations, so those trips appear only on the All trips page.</p>
-        </section>
+        </section> -->
       </div>
     </header>
 
@@ -1408,6 +1439,31 @@ export class AdventuresShellComponent {
       </div>
     </section> -->
 
+    <section class="overview-intro">
+      <div class="container overview-intro-inner">
+        <article class="overview-define">
+          <span class="overview-kicker">Go beyond the usual</span>
+          <h2>Adventure, shaped around you.</h2>
+          <p>Step into the outdoors with experiences that bring together local guides, considered itineraries and the right preparation for every trail, river and landscape.</p>
+          <a class="text-link" routerLink="/adventure/safety">Plan with confidence <span aria-hidden="true">→</span></a>
+        </article>
+        <div class="photos overview-photos" aria-label="Adventure inspiration gallery">
+          <figure *ngFor="let photo of gallery">
+            <img [src]="photo.src" [alt]="photo.alt" loading="lazy">
+            <figcaption>{{ photo.caption }}</figcaption>
+          </figure>
+        </div>
+        <nav class="overview-quick" aria-label="Explore adventure experiences">
+          <a routerLink="/adventure/trips"><b>All trips</b><span>Browse every experience</span><i aria-hidden="true">↗</i></a>
+          <!-- <a routerLink="/adventure/treks"><b>Guided treks</b><span>Find a trail and plan a hike</span><i aria-hidden="true">↗</i></a>
+          <a routerLink="/adventure/water-wildlife"><b>Water &amp; wildlife</b><span>Explore outdoors responsibly</span><i aria-hidden="true">↗</i></a> -->
+          <a routerLink="/adventure/safety"><b>Safety guide</b><span>Know before you go</span><i aria-hidden="true">↗</i></a>
+        </nav>
+      </div>
+    </section>
+
+  
+
     <section class="ways">
       <div class="container">
         <div class="head"><h2>Choose your kind of thrill</h2><p>An adventure tour pairs active exploration with local knowledge and careful safety planning.</p></div>
@@ -1419,19 +1475,20 @@ export class AdventuresShellComponent {
             <em>{{ store.wayCount(way.name) }} trips</em>
           </button>
         </div>
-        <div class="photos" aria-label="Adventure inspiration gallery">
-          <figure *ngFor="let photo of gallery">
-            <img [src]="photo.src" [alt]="photo.alt" loading="lazy">
-            <figcaption>{{ photo.caption }}</figcaption>
-          </figure>
-        </div>
-        <nav class="paths" aria-label="Adventure guides">
-          <a routerLink="/adventure/treks"><b>Guided treks</b><span>Choose a trail and plan a guided hike.</span></a>
-          <a routerLink="/adventure/water-wildlife"><b>Water and wildlife</b><span>Explore responsible outdoor experiences.</span></a>
+        <nav class="paths" aria-label="More adventure pages">
+          <a routerLink="/adventure/trips"><b>Explore all trips</b><span>Compare destinations, difficulty and trip details.</span></a>
+          <a routerLink="/adventure/safety"><b>Prepare with confidence</b><span>Review safety guidance and common questions.</span></a>
         </nav>
       </div>
     </section>
-
+  <section class="overview-featured">
+      <div class="container">
+        <div class="head"><div><span class="overview-kicker">A few places to begin</span><h2>Featured adventures</h2></div><p>Find an experience that fits your pace, then explore the full trip details.</p></div>
+        <div class="featured">
+          <app-trip-card *ngFor="let place of featured" [place]="place" [showCompare]="false"></app-trip-card>
+        </div>
+      </div>
+    </section>
   `
 })
 export class AdventuresHubPage {
@@ -1439,6 +1496,7 @@ export class AdventuresHubPage {
   private readonly router = inject(Router);
   readonly ways = adventureWays;
   readonly gallery = inspirationGallery;
+  readonly featured = this.store.places.slice(0, 3);
 
   search(): void {
     this.router.navigate(['/adventure/trips']);
@@ -1987,7 +2045,7 @@ export class AdventuresSavedPage {
           <article class="review" *ngFor="let review of shown()">
             <div class="review-top">
               <span class="stars" role="img" [attr.aria-label]="review.rating + ' out of 5 stars'">{{ '★'.repeat(review.rating) }}{{ '☆'.repeat(5 - review.rating) }}</span>
-              <span class="tag">{{ review.createdAt ? 'Guest review' : 'Sample' }}</span>
+              <!-- <span class="tag">{{ review.createdAt ? 'Guest review' : 'Sample' }}</span> -->
             </div>
             <blockquote>“{{ review.comment }}”</blockquote>
             <img class="review-photo" *ngIf="review.photo" [src]="review.photo" alt="Photo shared by an adventure guest">

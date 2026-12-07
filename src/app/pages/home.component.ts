@@ -1,8 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { KenkeenPlatformService } from '../shared/kenkeen-platform.service';
+import { KenkeenPlatformService, RECOMMENDATION_INTERESTS, RecommendationInterest } from '../shared/kenkeen-platform.service';
 
 interface HomePhoto {
   src: string;
@@ -15,6 +15,8 @@ interface HomeExperience extends HomePhoto {
   description: string;
   service: string;
   route: string;
+  interests: RecommendationInterest[];
+  keywords: string[];
 }
 
 @Component({
@@ -142,13 +144,21 @@ interface HomeExperience extends HomePhoto {
       <section class="experiences-section" aria-labelledby="experiences-title">
         <div class="home-wrap">
           <div class="section-heading experiences-heading">
-            <div><span class="eyebrow">Make a day of it</span><h2 id="experiences-title">Experiences worth<br>looking forward to.</h2></div>
-            <p>Find inspiration for your next escape, from historic trails to a long weekend by the sea.</p>
+            <div><span class="eyebrow">A little more personal</span><h2 id="experiences-title">Recommendations<br>for your next trip.</h2></div>
+            <p>Choose a few interests. Suggestions adapt to your preferences and the adventure or travel bookings saved in this browser.</p>
           </div>
+          <div class="preference-row" role="group" aria-label="Choose travel interests">
+            <span>I'm interested in</span>
+            <button *ngFor="let interest of recommendationOptions" type="button"
+              [class.selected]="platform.recommendationPreferences().includes(interest)"
+              [attr.aria-pressed]="platform.recommendationPreferences().includes(interest)"
+              (click)="toggleRecommendationPreference(interest)">{{ interest }}</button>
+          </div>
+          <p *ngIf="recommendationFeedback()" class="recommendation-feedback" role="status">{{ recommendationFeedback() }}</p>
           <div class="experience-grid">
-            <a *ngFor="let experience of experiences" class="experience-card" [routerLink]="experience.route">
+            <a *ngFor="let experience of recommendedExperiences()" class="experience-card" [routerLink]="experience.route">
               <img [src]="experience.src" [alt]="experience.alt" loading="lazy">
-              <div class="experience-copy"><span>{{ experience.service }}</span><h3>{{ experience.name }}</h3><p>{{ experience.description }}</p><b>Explore experiences <span aria-hidden="true">→</span></b></div>
+              <div class="experience-copy"><span>{{ experience.reason }} · {{ experience.service }}</span><h3>{{ experience.name }}</h3><p>{{ experience.description }}</p><b>Explore experiences <span aria-hidden="true">→</span></b></div>
             </a>
           </div>
           <div class="center-action"><a class="button button-dark" routerLink="/adventure/trips">View All Experiences <span aria-hidden="true">→</span></a></div>
@@ -195,7 +205,7 @@ interface HomeExperience extends HomePhoto {
           <div class="contact-copy">
             <span class="eyebrow">We’re here to help</span><h2 id="contact-title">Let’s make your<br><em>next step easier.</em></h2>
             <p>Tell us what you’re planning. Your email app will open with the details ready to send to our team.</p>
-            <a class="contact-email" href="mailto:hello@kenkeen.com">hello&#64;kenkeen.com <span aria-hidden="true">↗</span></a>
+            <a class="contact-email" href="mailto:kenchain@kgfipl.com">kenchain&#64;kgfipl.com <span aria-hidden="true">↗</span></a>
             <div class="newsletter">
               <h3>Stay in the loop</h3><p>Get occasional updates from Kenkeen Seva.</p>
               <form (ngSubmit)="subscribe()">
@@ -310,7 +320,11 @@ interface HomeExperience extends HomePhoto {
     .destination-tags{display:flex;flex:1;flex-wrap:wrap;gap:7px}
     .destination-tags span{border-radius:24px;background:#f2f4f6;padding:7px 10px;color:#536274;font-size:10px;font-weight:700}
     .destination-bar>a{color:#8f6c18;font-size:11px;font-weight:800;text-decoration:none;white-space:nowrap}
-    .parcel-section{background:#fff}
+    .parcel-section{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(118deg,#fff 0%,#f1f7f4 47%,#fff8ec 100%);background-size:200% 200%;animation:courier-gradient 22s ease-in-out infinite}
+    .parcel-section:before{position:absolute;z-index:0;inset:0;background:radial-gradient(ellipse at 14% 75%,#dcebe3 0,transparent 42%),radial-gradient(ellipse at 82% 18%,#f5e9d4 0,transparent 39%);content:'';opacity:.72;animation:courier-glow 18s ease-in-out infinite alternate}
+    .parcel-section>.home-wrap{position:relative;z-index:1}
+    @keyframes courier-gradient{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
+    @keyframes courier-glow{0%{transform:translate3d(-1.5%,0,0) scale(1)}100%{transform:translate3d(1.5%,1%,0) scale(1.035)}}
     .parcel-layout{display:grid;grid-template-columns:1.08fr .92fr;align-items:center;gap:clamp(38px,7vw,92px)}
     .parcel-gallery{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:195px 195px;gap:12px}
     .parcel-photo-1{grid-column:span 2}
@@ -347,6 +361,12 @@ interface HomeExperience extends HomePhoto {
     .experience-copy p{margin:0;color:var(--home-muted);font-size:11px;line-height:1.65}
     .experience-copy b{margin-top:auto;padding-top:14px;color:#8f6c18;font-size:10px}
     .experience-copy b span{margin-left:5px}
+    .preference-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-8px 0 20px}
+    .preference-row>span{margin-right:4px;color:#536274;font-size:11px;font-weight:800}
+    .preference-row button{min-height:34px;border:1px solid #dce2e8;border-radius:20px;background:#fff;padding:0 12px;color:#536274;font:700 10px var(--sans,Arial,sans-serif);cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+    .preference-row button:hover{border-color:#b58d2b}
+    .preference-row button.selected{border-color:#10243f;background:#10243f;color:#fff}
+    .recommendation-feedback{margin:-10px 0 16px;color:#276247;font-size:11px}
     .center-action{display:flex;justify-content:center;margin-top:28px}
     .why-section{padding:56px 0;background:#f5f7fa}
     .center-heading{text-align:center}
@@ -408,7 +428,7 @@ interface HomeExperience extends HomePhoto {
     @media(max-width:1000px){.about-layout,.adventure-layout,.parcel-layout,.contact-layout{grid-template-columns:1fr 1fr;gap:34px}.adventure-layout{grid-template-columns:.85fr 1.15fr}.travel-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.travel-gallery figure{height:220px}.food-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.experience-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.benefit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shortcut{padding-inline:13px}}
     @media(max-width:760px){.home-wrap{width:min(100% - 36px,1160px)}.home-hero{min-height:620px}.hero-content{padding-block:78px 95px}.home-hero:after{background:linear-gradient(90deg,#0b1d36e8 0%,#0b1d36c9 64%,#0b1d367a 100%)}.shortcut-grid{grid-template-columns:1fr 1fr}.shortcut{min-height:82px;border-bottom:1px solid var(--home-line)}.shortcut:nth-child(odd){border-left:1px solid var(--home-line)}.about-section,.service-section,.experiences-section,.why-section,.how-section,.testimonials-section,.contact-section{padding-block:40px}.about-layout,.adventure-layout,.parcel-layout,.contact-layout{grid-template-columns:1fr}.about-gallery{max-width:620px}.adventure-mosaic{grid-template-rows:190px 155px}.parcel-gallery{max-width:650px}.section-heading{align-items:flex-start;flex-direction:column;gap:14px}.section-heading>div:last-child{max-width:620px}.travel-gallery figure{height:190px}.destination-bar{align-items:flex-start;flex-direction:column}.destination-tags{flex:auto}.experience-grid{gap:12px}.experience-card>img{height:180px}.how-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.testimonial-grid{grid-template-columns:1fr}.testimonial-card{padding:18px}.contact-copy{max-width:600px}}
     @media(max-width:520px){.home-wrap{width:min(100% - 30px,1160px)}.home-hero{min-height:590px}.home-hero h1{font-size:clamp(40px,12vw,58px)}.hero-content{padding-block:68px 90px}.hero-proof{gap:8px;margin-top:32px;font-size:9px}.hero-scroll{right:15px;bottom:15px}.shortcut{grid-template-columns:auto 1fr auto;gap:8px;padding:12px 9px}.shortcut b{font-size:12px}.shortcut small{font-size:9px}.about-gallery{grid-template-columns:1fr 1fr;gap:8px}.about-gallery figure{height:220px}.about-gallery figure+figure{height:180px;margin-top:28px}.adventure-mosaic{grid-template-rows:155px 125px;gap:8px}.featured-line{align-items:flex-start;flex-direction:column}.travel-gallery{gap:8px}.travel-gallery figure{height:155px}.parcel-gallery{grid-template-rows:150px 135px;gap:8px}.food-gallery{gap:9px}.food-photo-card{height:210px}.food-photo-card>div{inset:auto 11px 12px}.food-photo-card h3{font-size:15px}.experience-grid{grid-template-columns:1fr}.experience-card>img{height:220px}.benefit-grid{gap:9px}.benefit-card{min-height:0;padding:16px}.benefit-card h3{font-size:13px}.how-grid{grid-template-columns:1fr}.how-grid li{min-height:0;padding:16px 18px}.form-grid{grid-template-columns:1fr}.form-wide{grid-column:auto}.newsletter form{max-width:none}.legal-section{grid-template-columns:1fr}.service-actions{align-items:stretch;flex-direction:column}.service-actions .button{width:100%}}
-    @media(prefers-reduced-motion:reduce){.homepage *{scroll-behavior:auto!important;transition:none!important}}
+    @media(prefers-reduced-motion:reduce){.homepage *{scroll-behavior:auto!important;transition:none!important}.homepage .parcel-section,.homepage .parcel-section:before{animation:none!important}}
   `]
 })
 export class HomeComponent {
@@ -448,13 +468,44 @@ export class HomeComponent {
     { src: 'https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=900&q=85', alt: 'Freshly glazed pastries and sweet treats', label: 'Snacks & desserts', title: 'A little something sweet' }
   ];
   readonly experiences: HomeExperience[] = [
-    { name: 'Hampi Heritage Exploration', description: 'Ancient stonework, riverside trails and a landscape made for slow discovery.', service: 'Adventure', route: '/adventure/trips', src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSy8kFj7hfbho7yWN5IIKkJTHSe1nKYsDd3APx3drT6qQ&s=10', alt: 'Historic Indian architecture framed by gardens', label: 'Heritage' },
-    { name: 'Kabini Wildlife Experience', description: 'A chance to explore forest country and its remarkable wildlife.', service: 'Adventure', route: '/adventure/trips', src: 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=900&q=85', alt: 'Wild animals gathered near a forest water source', label: 'Wildlife' },
-    { name: 'Coorg Hill Station', description: 'Green hills, coffee country and refreshing Western Ghats air.', service: 'Travel', route: '/travel/places', src: 'https://images.unsplash.com/photo-1593693397690-362cb9666fc2?auto=format&fit=crop&w=900&q=85', alt: 'Lush tea and coffee plantations on a hillside', label: 'Hill escape' },
-    { name: 'Gokarna Beach Escape', description: 'Take the slower route to a quiet stretch of the Karnataka coast.', service: 'Travel', route: '/travel/places', src: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=85', alt: 'A peaceful beach with turquoise water', label: 'Coastal break' },
-    { name: 'Mountain Trekking', description: 'Trade the everyday for fresh air, open trails and mountain views.', service: 'Adventure', route: '/adventure/trips', src: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=85', alt: 'A dramatic mountain summit beneath a starry sky', label: 'On the trail' },
-    { name: 'Weekend Family Trips', description: 'Make an easy weekend count with a little time somewhere different.', service: 'Travel', route: '/travel/places', src: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=900&q=85', alt: 'A calm mountain lake surrounded by green hills', label: 'Weekend away' }
+    { name: 'Hampi Heritage Exploration', description: 'Ancient stonework, riverside trails and a landscape made for slow discovery.', service: 'Adventure', route: '/adventure/trips', interests: ['Heritage', 'Adventure'], keywords: ['hampi', 'heritage', 'ruins', 'temple'], src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSy8kFj7hfbho7yWN5IIKkJTHSe1nKYsDd3APx3drT6qQ&s=10', alt: 'Historic Indian architecture framed by gardens', label: 'Heritage' },
+    { name: 'Kabini Wildlife Experience', description: 'A chance to explore forest country and its remarkable wildlife.', service: 'Adventure', route: '/adventure/trips', interests: ['Wildlife', 'Adventure'], keywords: ['kabini', 'wildlife', 'safari', 'forest'], src: 'https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=900&q=85', alt: 'Wild animals gathered near a forest water source', label: 'Wildlife' },
+    { name: 'Coorg Hill Station', description: 'Green hills, coffee country and refreshing Western Ghats air.', service: 'Travel', route: '/travel/places', interests: ['Mountains', 'Adventure'], keywords: ['coorg', 'coffee', 'western ghats', 'hill'], src: 'https://images.unsplash.com/photo-1593693397690-362cb9666fc2?auto=format&fit=crop&w=900&q=85', alt: 'Lush tea and coffee plantations on a hillside', label: 'Hill escape' },
+    { name: 'Gokarna Beach Escape', description: 'Take the slower route to a quiet stretch of the Karnataka coast.', service: 'Travel', route: '/travel/places', interests: ['Coastal', 'Family'], keywords: ['gokarna', 'coast', 'beach', 'shore'], src: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=85', alt: 'A peaceful beach with turquoise water', label: 'Coastal break' },
+    { name: 'Mountain Trekking', description: 'Trade the everyday for fresh air, open trails and mountain views.', service: 'Adventure', route: '/adventure/trips', interests: ['Mountains', 'Adventure'], keywords: ['trek', 'mountain', 'trail', 'himalaya'], src: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=85', alt: 'A dramatic mountain summit beneath a starry sky', label: 'On the trail' },
+    { name: 'Weekend Family Trips', description: 'Make an easy weekend count with a little time somewhere different.', service: 'Travel', route: '/travel/places', interests: ['Family', 'Coastal'], keywords: ['family', 'weekend', 'getaway', 'holiday'], src: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=900&q=85', alt: 'A calm mountain lake surrounded by green hills', label: 'Weekend away' }
   ];
+  readonly recommendationOptions = RECOMMENDATION_INTERESTS;
+  readonly recommendationFeedback = signal('');
+  readonly recommendedExperiences = computed(() => {
+    const preferences = new Set(this.platform.recommendationPreferences());
+    const travelTypes = new Set(['Travel', 'Luxury buses', 'Flights', 'Outstation cabs', 'Bus']);
+    const bookings = this.platform.orders().filter((order) => order.type === 'Adventure' || travelTypes.has(order.type));
+    const history = bookings.map((order) => `${order.title} ${order.detail}`.toLowerCase()).join(' ');
+    const historyInterests = new Set(
+      this.experiences
+        .filter((experience) => experience.keywords.some((keyword) => history.includes(keyword)))
+        .flatMap((experience) => experience.interests)
+    );
+
+    return this.experiences
+      .map((experience, index) => {
+        const preferenceMatches = experience.interests.filter((interest) => preferences.has(interest)).length;
+        const historyMatches = experience.interests.filter((interest) => historyInterests.has(interest)).length;
+        const keywordMatch = experience.keywords.some((keyword) => history.includes(keyword));
+        const serviceMatch = bookings.some((order) =>
+          experience.service === 'Adventure' ? order.type === 'Adventure' : travelTypes.has(order.type)
+        );
+        const alreadyBooked = history.includes(experience.name.toLowerCase());
+        const score = preferenceMatches * 5 + historyMatches * 2 + (keywordMatch ? 4 : 0) + (serviceMatch ? 1 : 0) - (alreadyBooked ? 20 : 0);
+        const reason = preferenceMatches ? 'Matches your interests'
+          : keywordMatch || historyMatches ? 'Inspired by your booking history'
+            : serviceMatch ? 'Based on your trip history' : 'A popular place to start';
+        return { ...experience, reason, score, index };
+      })
+      .sort((left, right) => right.score - left.score || left.index - right.index)
+      .slice(0, 3);
+  });
   readonly benefits = [
     { number: '01', title: 'Multiple Services in One Platform', copy: 'Adventure, travel, courier and food in one easy-to-find place.' },
     { number: '02', title: 'Easy Access and Navigation', copy: 'Clear service pages help you get to the right details quickly.' },
@@ -475,6 +526,16 @@ export class HomeComponent {
   readonly newsletterFeedback = signal('');
   newsletterEmail = '';
   contact = { name: '', email: '', phone: '', service: '', message: '' };
+
+  toggleRecommendationPreference(interest: RecommendationInterest): void {
+    const preferences = new Set(this.platform.recommendationPreferences());
+    if (preferences.has(interest)) preferences.delete(interest);
+    else preferences.add(interest);
+    const saved = this.platform.setRecommendationPreferences([...preferences]);
+    this.recommendationFeedback.set(saved
+      ? 'Your interests are saved on this device.'
+      : 'Your interests could not be saved in this browser.');
+  }
 
   subscribe(): void {
     const saved = this.platform.addLead(this.newsletterEmail);

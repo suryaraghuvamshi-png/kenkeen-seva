@@ -13,7 +13,7 @@ import { RouterLink } from '@angular/router';
           <div class="footer-logo">          <img class="brand-mark" src="https://static.wixstatic.com/media/042ffa_f8296612db064bc4baf4d35b56b6a29b~mv2.png/v1/crop/x_0,y_0,w_2000,h_1967/fill/w_980,h_964,al_c,q_90,usm_0.66_1.00_0.01,enc_avif,quality_auto/logo.png" alt="Kenkeen Seva logo" referrerpolicy="no-referrer">
  <span>KENKEEN SEVA</span></div>
           <p>Explore more. Experience more. Live more.</p>
-          <small>KENKEEN SEVA (OPC) PRIVATE LIMITED<br>Made for the journeys that matter.</small>
+          <small>KENKEEN SEVA PRIVATE LIMITED<br>Made for the journeys that matter.</small>
         </div>
         <!-- <div class="service-list">
           <a routerLink="/adventure"><span>01</span><b>Adventure</b><small>Explore outdoor experiences</small></a>
@@ -43,7 +43,7 @@ import { RouterLink } from '@angular/router';
         <div class="contact">
           <h3>Let’s stay in touch</h3>
           <p>Questions or just saying hello?</p>
-          <a href="mailto:hello@kenkeen.com">hello&#64;kenkeen.com</a>
+          <a href="mailto:kenchain@kgfipl.com">kenchain&#64;kgfipl.com</a>
           <a routerLink="/orders">Manage your bookings →</a>
           <a routerLink="/" fragment="about">About Kenkeen Seva</a>
           <a routerLink="/" fragment="contact">Contact us</a>

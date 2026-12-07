@@ -18,6 +18,9 @@ interface ParcelCategory {
   slug: string; name: string; surcharge: number; definition: string; description: string;
   examples: string[]; packing: string[]; avoid: string[];
 }
+interface RestrictedItem {
+  name: string; group: string; allowed: boolean; why: string; checkFirst?: boolean;
+}
 interface Address { id: number; label: string; text: string; }
 interface Ticket { id: string; topic: string; reference: string; message: string; createdAt: string; }
 interface Booking {
@@ -49,7 +52,13 @@ const CATEGORIES: ParcelCategory[] = [
     description: 'Groceries travel best when dry goods and anything that can leak are packed apart. Short routes suit them most.',
     examples: ['Packaged staples', 'Sealed snacks', 'Household essentials'],
     packing: ['Seal lids and bag liquids separately', 'Put heavy items at the bottom', 'Mention anything perishable in your note'],
-    avoid: ['Open food containers', 'Pressurised or flammable products'] }
+    avoid: ['Open food containers', 'Pressurised or flammable products'] },
+  { slug: 'emergency-essentials', name: 'Emergency essentials', surcharge: 0,
+    definition: 'Eligible, sealed first-aid supplies and medicines, subject to prior carrier and route approval.',
+    description: 'Use this category to request express handling for non-hazardous medical essentials. Acceptance depends on the courier, route and item documentation; this demo cannot confirm live availability.',
+    examples: ['Sealed first-aid kits', 'Bandages and dressings', 'Eligible, non-refrigerated medicines in original packaging'],
+    packing: ['Keep medicines sealed in original labelled packaging and include required documentation', 'Protect supplies from moisture and crushing', 'Confirm carrier acceptance and route availability before relying on delivery'],
+    avoid: ['Controlled, refrigerated or temperature-sensitive medicines', 'Unlabelled medicines, sharps, specimens or clinical waste', 'Any item that requires urgent medical response'] }
 ];
 
 const WEIGHTS = [
@@ -73,7 +82,7 @@ const SPEEDS: { value: Speed; name: string; promise: string; fee: number; defini
     definition: 'A planned delivery that arrives on the day it is collected.', suits: ['Everyday parcels', 'Groceries and essentials', 'Planned returns'] }
 ];
 
-const RESTRICTED = [
+const RESTRICTED: RestrictedItem[] = [
   { name: 'Petrol, diesel and fuels', group: 'Flammable', allowed: false, why: 'Can ignite in transit.' },
   { name: 'LPG and gas cylinders', group: 'Flammable', allowed: false, why: 'Pressurised and flammable.' },
   { name: 'Fireworks and explosives', group: 'Hazardous', allowed: false, why: 'Risk of explosion.' },
@@ -81,6 +90,8 @@ const RESTRICTED = [
   { name: 'Illegal drugs', group: 'Illegal', allowed: false, why: 'Prohibited by law.' },
   { name: 'Weapons and ammunition', group: 'Illegal', allowed: false, why: 'Not accepted for courier.' },
   { name: 'Cash and bullion', group: 'High value', allowed: false, why: 'Not accepted for courier.' },
+  { name: 'Medicines', group: 'Check first', allowed: false, checkFirst: true, why: 'Only eligible medicines may be accepted with prior carrier approval and required documentation. Controlled or temperature-sensitive medicines are not accepted.' },
+  { name: 'First-aid kits and medical supplies', group: 'Check first', allowed: false, checkFirst: true, why: 'Confirm carrier acceptance first. Supplies must be sealed, non-hazardous and compliant with route rules.' },
   { name: 'Letters and documents', group: 'Accepted', allowed: true, why: 'Seal in a protective envelope.' },
   { name: 'Clothing', group: 'Accepted', allowed: true, why: 'Pack dry in a sealed bag or box.' },
   { name: 'Books', group: 'Accepted', allowed: true, why: 'Protect corners from knocks.' },
@@ -99,9 +110,31 @@ const FAQS = [
   { q: 'Is the price final?', a: 'No. It is a demo estimate. Final availability and courier pricing may differ.' },
   { q: 'Will I be charged now?', a: 'No. Checkout is a demo and does not take payment.' },
   { q: 'Is pickup available at my door?', a: 'You can request pickup from a home, office or shop. Availability depends on the route.' },
-  { q: 'What can I not send?', a: 'Flammables, hazardous chemicals, illegal goods, cash and bullion. Use the item checker before packing.' },
+  { q: 'What can I not send?', a: 'Flammables, hazardous chemicals, illegal goods, cash and bullion. Some medical supplies require approval; use the item checker and confirm with the carrier before packing.' },
   { q: 'Where are my saved addresses?', a: 'They are stored only in this browser.' }
 ];
+
+const courierPhoto = 'https://images.unsplash.com/photo-1580674285054-bed31e145f59?auto=format&fit=crop&w=1400&q=85';
+const parcelSortingPhoto = 'https://images.unsplash.com/photo-1566576721346-d4a3b4eaeb55?auto=format&fit=crop&w=1400&q=85';
+const warehousePhoto = 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1400&q=85';
+const PARCEL_HERO_ART: Record<string, { src: string; alt: string }> = {
+  overview: { src: '/assets/parcel-hero.png', alt: 'Courier handing a parcel to a customer beside a delivery van' },
+  book: { src: courierPhoto, alt: 'Courier preparing a parcel for collection' },
+  rates: { src: parcelSortingPhoto, alt: 'Packages being prepared for delivery' },
+  track: { src: warehousePhoto, alt: 'Packages organized in a delivery warehouse' },
+  delivery: { src: 'https://images.unsplash.com/photo-1764792314927-a82d9996285f?auto=format&fit=crop&w=1400&q=85', alt: 'A delivery worker walking along a city sidewalk' },
+  packaging: { src: 'https://images.unsplash.com/photo-1449247666642-264389f5f5b1?auto=format&fit=crop&w=1400&q=85', alt: 'A person holding a cardboard parcel' },
+  categories: { src: 'https://images.unsplash.com/photo-1766040923580-16ad32fae8b4?auto=format&fit=crop&w=1400&q=85', alt: 'A large stack of cardboard parcels' },
+  documents: { src: 'https://images.unsplash.com/photo-1583521214690-73421a1829a9?auto=format&fit=crop&w=1400&q=85', alt: 'Paper documents and file folders' },
+  electronics: { src: 'https://images.unsplash.com/photo-1577705998148-6da4f3963bc8?auto=format&fit=crop&w=1400&q=85', alt: 'A cardboard box ready for protective packing' },
+  fragile: { src: 'https://images.unsplash.com/photo-1758351507026-71ad3645cb43?auto=format&fit=crop&w=1400&q=85', alt: 'A cardboard parcel marked as fragile' },
+  groceries: { src: 'https://images.unsplash.com/photo-1588964895597-cfccd6e2dbf9?auto=format&fit=crop&w=1400&q=85', alt: 'Groceries packed in a cardboard box' },
+  'emergency-essentials': { src: 'https://images.unsplash.com/photo-1624638760852-8ede1666ab07?auto=format&fit=crop&w=1400&q=85', alt: 'An open medical bag filled with essential supplies' },
+  restricted: { src: 'https://images.unsplash.com/photo-1587293852726-70cdb56c2866?auto=format&fit=crop&w=1400&q=85', alt: 'Cardboard parcels stored on warehouse shelving' },
+  addresses: { src: 'https://images.unsplash.com/photo-1661347232532-9376b989b51c?auto=format&fit=crop&w=1400&q=85', alt: 'Two people standing beside a stack of parcels' },
+  help: { src: 'https://images.unsplash.com/photo-1712159018726-4564d92f3ec2?auto=format&fit=crop&w=1400&q=85', alt: 'A customer support representative wearing a headset' },
+  'not-found': { src: 'https://images.unsplash.com/photo-1656543802898-41c8c46683a7?auto=format&fit=crop&w=1400&q=85', alt: 'A brown cardboard box against a light background' }
+};
 
 /* ───────────────────── Business rules ───────────────────── */
 
@@ -222,8 +255,16 @@ function artwork(kind: string): string {
   template: `
     <header class="hero">
       <div class="container hero-grid">
-        <div><h1>{{ heading }}</h1><p>{{ intro }}</p><ng-content></ng-content></div>
-        <img [src]="picture" alt="">
+        <div class="hero-copy">
+          <span class="hero-kicker">Kenkeen Seva <i aria-hidden="true">/</i> Parcel &amp; Courier</span>
+          <h1>{{ heading }}</h1>
+          <p>{{ intro }}</p>
+          <ng-content></ng-content>
+        </div>
+        <figure class="hero-visual">
+          <img [src]="picture" [alt]="pictureAlt" fetchpriority="high">
+          <figcaption><span>Care at every handover</span><b>Pickup <i aria-hidden="true">·</i> Transit <i aria-hidden="true">·</i> Delivery</b></figcaption>
+        </figure>
       </div>
     </header>
   `
@@ -231,8 +272,13 @@ function artwork(kind: string): string {
 class ParcelHero {
   @Input() heading = '';
   @Input() intro = '';
-  picture = '';
-  @Input() set art(kind: string) { this.picture = kind === 'overview' ? '/assets/parcel-hero.png' : artwork(kind); }
+  picture = '/assets/parcel-hero.png';
+  pictureAlt = 'Courier handing a parcel to a customer';
+  @Input() set art(kind: string) {
+    const image = PARCEL_HERO_ART[kind];
+    this.picture = image?.src ?? artwork(kind);
+    this.pictureAlt = image?.alt ?? 'Illustration of parcel courier service';
+  }
 }
 
 /* ───────────────────────── Overview ───────────────────────── */
@@ -252,7 +298,18 @@ class ParcelHero {
       <section><h2>What is parcel courier?</h2><p class="lead">A pickup and delivery service that collects an eligible, securely packed item from one address and hands it over at another, with order details you can return to.</p></section>
       <section class="gallery" aria-label="Parcel courier photo gallery"><figure *ngFor="let photo of gallery"><img [src]="photo.src" [alt]="photo.alt" loading="lazy"><figcaption>{{ photo.caption }}</figcaption></figure></section>
       <section><h2>Our services</h2>
-        <div class="tiles"><a *ngFor="let s of services" [routerLink]="s.link"><b>{{ s.name }}</b><span>{{ s.text }}</span><em>{{ s.action }}</em></a></div>
+        <div class="tiles service-tiles"><a *ngFor="let s of services" [routerLink]="s.link">
+          <span class="tile-icon" aria-hidden="true">{{ s.icon }}</span>
+          <span class="tile-copy"><b>{{ s.name }}</b><span>{{ s.text }}</span><em>{{ s.action }}</em></span>
+          <i class="tile-arrow" aria-hidden="true">↗</i>
+        </a></div>
+      </section>
+      <section class="emergency-callout" aria-labelledby="emergency-courier-title">
+        <div><span class="overview-label">Priority request</span><h2 id="emergency-courier-title">Emergency essentials, handled with care.</h2>
+          <p>Request express pickup for eligible, sealed first-aid supplies or medicines that meet carrier and route rules. Item acceptance and live availability are not connected in this demo.</p>
+          <p class="emergency-disclaimer">Courier delivery is not emergency medical response. For urgent or life-threatening needs, contact local emergency services.</p>
+        </div>
+        <a class="btn solid" routerLink="/parcel/book" [queryParams]="{ category: 'Emergency essentials', speed: 'express' }">Request express pickup</a>
       </section>
       <section><h2>How a delivery works</h2>
         <ol class="steps"><li *ngFor="let s of stages; let i = index"><i>{{ i + 1 }}</i><b>{{ s.title }}</b><span>{{ s.text }}</span></li></ol>
@@ -280,17 +337,17 @@ class ParcelOverview {
   readonly stages = STAGES;
   reference = '';
   readonly gallery: { src: string; alt: string; caption: string }[] = [
-    { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQpl4yuS-7HBcJfYot7S7-frGcbHNg7A1VssO7o-xePNA&s=10', alt: 'A neatly wrapped parcel ready to send', caption: 'Pack with care' },
-    { src: 'https://images.unsplash.com/photo-1580674285054-bed31e145f59?auto=format&fit=crop&w=900&q=85', alt: 'A courier preparing a delivery', caption: 'Pickup made simple' },
-    { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRzd1NXAQqQEK2Sgw8fjzGIv3H7NPEwyMoQ2J5X5sDt3g&s=10', alt: 'Packages prepared for shipping', caption: 'On its way' }
+    { src: 'https://images.unsplash.com/photo-1772299121503-cd62a57e3a26?auto=format&fit=crop&w=900&q=85', alt: 'Workers inspecting a large industrial warehouse', caption: 'A clear path to delivery' },
+    { src: 'https://images.unsplash.com/photo-1684655570542-55afe322a74b?auto=format&fit=crop&w=900&q=85', alt: 'A first-aid sign displayed on a brick wall', caption: 'Emergency supplies, handled with care' },
+    { src: 'https://images.unsplash.com/photo-1794922946125-d16e9a71ad8c?auto=format&fit=crop&w=900&q=85', alt: 'A scooter rider on a city street', caption: 'Flexible routes for local delivery' }
   ];
   readonly services = [
-    { name: 'Doorstep pickup', text: 'Request collection from a home, office or shop.', link: '/parcel/book', action: 'Book a pickup' },
-    { name: 'Express and same-day', text: 'Pick the speed that matches how urgent it is.', link: '/parcel/delivery-options', action: 'Compare speeds' },
-    { name: 'Parcel categories', text: 'Definitions, examples and packing advice for each type.', link: '/parcel/categories', action: 'See categories' },
-    { name: 'Packing guidance', text: 'A checklist to get your parcel ready.', link: '/parcel/packaging', action: 'Start packing' },
-    { name: 'Item checker', text: 'Find out what cannot be sent.', link: '/parcel/restricted', action: 'Check an item' },
-    { name: 'Address book', text: 'Save places you send to often.', link: '/parcel/addresses', action: 'Manage addresses' }
+    { icon: '⌖', name: 'Doorstep pickup', text: 'Request collection from a home, office or shop.', link: '/parcel/book', action: 'Book a pickup' },
+    { icon: '↗', name: 'Express and same-day', text: 'Pick the speed that matches how urgent it is.', link: '/parcel/delivery-options', action: 'Compare speeds' },
+    { icon: '▦', name: 'Parcel categories', text: 'Definitions, examples and packing advice for each type.', link: '/parcel/categories', action: 'See categories' },
+    { icon: '□', name: 'Packing guidance', text: 'A checklist to get your parcel ready.', link: '/parcel/packaging', action: 'Start packing' },
+    { icon: '✓', name: 'Item checker', text: 'Find out what cannot be sent.', link: '/parcel/restricted', action: 'Check an item' },
+    { icon: '⌂', name: 'Address book', text: 'Save places you send to often.', link: '/parcel/addresses', action: 'Manage addresses' }
   ];
 
   track(): void {
@@ -326,6 +383,7 @@ class ParcelOverview {
           <label class="wide">Size<select name="size" [(ngModel)]="b.size"><option value="">Choose</option><option *ngFor="let s of sizes" [value]="s">{{ s }}</option></select><small class="error">{{ errors()['size'] }}</small></label>
           <label class="wide">Note for the rider (optional)<textarea name="note" rows="3" maxlength="200" [(ngModel)]="b.note"></textarea></label>
           <p class="wide tip" *ngIf="advice() as c"><b>Packing tip:</b> {{ c.packing[0] }}. <a [routerLink]="['/parcel/categories', c.slug]">More about {{ c.name }}</a></p>
+          <p class="wide emergency-booking-note" *ngIf="b.category === 'Emergency essentials'"><b>Medical-item approval required.</b> Only eligible, sealed items may be accepted after carrier confirmation. Controlled or temperature-sensitive medicines, sharps and clinical waste are excluded. This is a demo request, not a live dispatch or guaranteed delivery time.</p>
         </div>
 
         <div *ngIf="step() === 2" class="fields">
@@ -340,7 +398,7 @@ class ParcelOverview {
         <div *ngIf="step() === 3">
           <h2>Review your booking</h2>
           <dl><div><dt>From</dt><dd>{{ b.pickup }}<br>{{ b.sender }}, {{ b.senderPhone }}</dd></div><div><dt>To</dt><dd>{{ b.drop }}<br>{{ b.receiver }}, {{ b.receiverPhone }}</dd></div><div><dt>Parcel</dt><dd>{{ b.category }}, {{ weightLabel() }}<br>{{ b.size }}</dd></div><div><dt>Pickup</dt><dd>{{ b.date }}, {{ b.window }}</dd></div><div><dt>Speed</dt><dd>{{ b.speed === 'express' ? 'Express' : 'Same-day' }}</dd></div></dl>
-          <label class="check"><input type="checkbox" name="accepted" [(ngModel)]="b.accepted"> My parcel has no flammables, hazardous chemicals, illegal goods, cash or bullion.</label>
+          <label class="check"><input type="checkbox" name="accepted" [(ngModel)]="b.accepted"> My parcel contains no prohibited items. If it contains medical supplies or medicines, they are eligible, sealed and comply with carrier and route rules.</label>
           <small class="error">{{ errors()['accepted'] }}</small>
         </div>
 
@@ -587,19 +645,28 @@ class ParcelCategoryDetail {
   template: `
     <pc-hero art="restricted" heading="What can I send?" intro="Search common items before you pack."></pc-hero>
     <div class="container">
-      <label class="search">Item name<input [(ngModel)]="query" placeholder="Try books, fuel or cash"></label>
+      <label class="search">Item name<input [(ngModel)]="query" placeholder="Try books, medicines or fuel"></label>
       <div class="chips"><button type="button" *ngFor="let f of filters" [class.on]="filter === f" (click)="filter = f">{{ f }}</button></div>
-      <section class="three"><article class="card verdict" *ngFor="let item of results()" [class.no]="!item.allowed"><span class="pill">{{ item.allowed ? 'Generally accepted' : 'Not accepted' }}</span><h3>{{ item.name }}</h3><p>{{ item.why }}</p></article></section>
+      <section class="three"><article class="card verdict" *ngFor="let item of results()" [class.no]="!item.allowed && !item.checkFirst" [class.check-first]="item.checkFirst"><span class="pill">{{ item.allowed ? 'Generally accepted' : item.checkFirst ? 'Check with carrier first' : 'Not accepted' }}</span><h3>{{ item.name }}</h3><p>{{ item.why }}</p></article></section>
       <p class="empty" *ngIf="!results().length">Not on this list. Do not assume it is accepted: check with support first.</p>
-      <p class="tip">This list is a guide. Carrier and route rules can differ.</p>
+      <p class="tip">This list is a guide. Carrier and route rules can differ; medicines and medical supplies require approval before booking.</p>
     </div>
   `
 })
 class ParcelRestricted {
-  readonly filters = ['All', 'Accepted', 'Not accepted'];
+  readonly filters = ['All', 'Accepted', 'Check first', 'Not accepted'];
   filter = 'All';
   query = '';
-  results() { return RESTRICTED.filter((i) => `${i.name} ${i.group}`.toLowerCase().includes(this.query.trim().toLowerCase()) && (this.filter === 'All' || i.allowed === (this.filter === 'Accepted'))); }
+  results() {
+    return RESTRICTED.filter((item) => {
+      const matchesQuery = `${item.name} ${item.group}`.toLowerCase().includes(this.query.trim().toLowerCase());
+      const matchesFilter = this.filter === 'All'
+        || (this.filter === 'Accepted' && item.allowed)
+        || (this.filter === 'Check first' && item.checkFirst === true)
+        || (this.filter === 'Not accepted' && !item.allowed && !item.checkFirst);
+      return matchesQuery && matchesFilter;
+    });
+  }
 }
 
 /* ───────────────────────── Address book ───────────────────────── */
@@ -669,7 +736,7 @@ class ParcelAddresses {
         <label class="wide">What happened?<textarea name="message" rows="5" [(ngModel)]="message" maxlength="600"></textarea></label>
         <small class="wide error">{{ error() }}</small>
         <button class="btn solid wide" type="submit">Save request</button>
-        <small class="wide">Requests are saved on this device and are not sent yet. To reach the team, email hello&#64;kenkeen.com.</small>
+        <small class="wide">Requests are saved on this device and are not sent yet. To reach the team, email kenchain&#64;kgfipl.com.</small>
       </form>
     </div>
   `
@@ -719,23 +786,37 @@ class ParcelNotFound {}
   `,
   styles: [`
     @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap');
-    .pc{--ink:#172a46;--orange:#b94f1e;--kraft:#fff5e9;--line:#e1e7ef;--text:#58677a;display:block;min-height:70vh;padding-bottom:56px;background:linear-gradient(180deg,#f5f8fc 0%,#fff 44%,#f7f9fc 100%);color:var(--ink);line-height:1.65}
+    .pc{--ink:#172a46;--orange:#b94f1e;--kraft:#fff5e9;--line:#e1e7ef;--text:#58677a;display:block;min-height:70vh;padding-bottom:56px;background:radial-gradient(ellipse at 93% 5%,#fff2e4 0,transparent 25%),linear-gradient(180deg,#f5f8fc 0%,#fff 44%,#f7f9fc 100%);color:var(--ink);line-height:1.65}
     .pc *{box-sizing:border-box}
     .pc h1,.pc h2,.pc h3{margin:0 0 10px;font-family:'Space Grotesk','Segoe UI',sans-serif;line-height:1.15;color:inherit}
     .pc h2{font-size:clamp(22px,3vw,30px)}
     .pc a{color:#a8450b}
-    .pc section{margin-top:38px}
+    .pc section{margin-top:42px}
     .pc section>h2{display:flex;align-items:center;gap:12px;margin-bottom:14px}
     .pc section>h2:before{content:'';flex:none;width:4px;height:1.05em;border-radius:4px;background:var(--orange)}
     .pc .tabs{background:#fff;border-bottom:1px solid var(--line);box-shadow:0 4px 16px #172a4608}
-    .pc .tabs .container{display:flex;gap:6px;overflow-x:auto;padding-block:10px}
-    .pc .tabs a{white-space:nowrap;border-radius:99px;padding:7px 14px;color:var(--ink);font-size:13px;font-weight:700;text-decoration:none}
+    .pc .tabs .container{display:flex;gap:6px;overflow-x:auto;padding-block:11px;scrollbar-width:thin}
+    .pc .tabs a{white-space:nowrap;border-radius:99px;padding:8px 15px;color:var(--ink);font-size:13px;font-weight:700;text-decoration:none;transition:background .18s,color .18s,transform .18s}
+    .pc .tabs a:hover:not(.on){background:#f4f6f8;transform:translateY(-1px)}
     .pc .tabs a.on{background:var(--ink);color:#fff}
-    .pc .hero{background:linear-gradient(125deg,#fff 0%,#fffaf5 58%,#f0f6fb 100%);color:var(--ink);padding:54px 0;margin-bottom:30px;border-bottom:1px solid var(--line)}
-    .pc .hero-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr);gap:34px;align-items:center}
-    .pc .hero h1{font-size:clamp(34px,5.4vw,62px)}
-    .pc .hero p{max-width:52ch;color:var(--text);font-size:17px;line-height:1.75}
-    .pc .hero img{width:100%;max-height:320px;object-fit:cover;border:1px solid #fff;border-radius:18px;box-shadow:0 18px 42px #172a4618}
+    .pc .hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(116deg,#102740 0%,#173b50 52%,#1d4b50 100%);color:#fff;padding:62px 0;margin-bottom:30px;border:0}
+    .pc .hero:before{position:absolute;z-index:0;inset:-35% -12%;background:radial-gradient(ellipse at 20% 45%,#7ba09855 0,transparent 43%),radial-gradient(ellipse at 79% 58%,#e0ad5d35 0,transparent 38%);content:'';animation:parcel-glow 18s ease-in-out infinite alternate}
+    .pc .hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);gap:42px;align-items:center}
+    .pc .hero-copy{animation:parcel-rise .65s ease-out both}
+    .pc .hero-kicker{display:flex;align-items:center;gap:9px;margin-bottom:15px;color:#edca79;font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+    .pc .hero-kicker i{color:#ffffff72;font-style:normal}
+    .pc .hero h1{max-width:15ch;margin-bottom:14px;color:#fff;font-size:clamp(36px,5.4vw,62px);font-weight:700;letter-spacing:-.035em;line-height:1.02}
+    .pc .hero p{max-width:53ch;color:#e0e8ed;font-size:16px;line-height:1.75}
+    .pc .hero-visual{position:relative;height:330px;margin:0;overflow:hidden;border:1px solid #ffffff35;border-radius:20px;background:#243d50;box-shadow:0 22px 55px #07132350;animation:parcel-image-in .8s .08s ease-out both}
+    .pc .hero-visual:after{position:absolute;inset:30% 0 0;background:linear-gradient(transparent,#071323bd);content:'';pointer-events:none}
+    .pc .hero-visual img{width:100%;height:100%;object-fit:cover;transition:transform .65s cubic-bezier(.2,.7,.2,1)}
+    .pc .hero-visual:hover img{transform:scale(1.045)}
+    .pc .hero-visual figcaption{position:absolute;z-index:1;right:17px;bottom:15px;left:17px;display:grid;gap:4px;color:#fff}
+    .pc .hero-visual figcaption span{color:#f2d781;font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+    .pc .hero-visual figcaption b{font-size:13px;letter-spacing:.02em}
+    @keyframes parcel-glow{0%{transform:translate3d(-1.5%,0,0) scale(.98)}100%{transform:translate3d(1.5%,1%,0) scale(1.04)}}
+    @keyframes parcel-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes parcel-image-in{from{opacity:0;transform:translateX(14px) scale(.985)}to{opacity:1;transform:translateX(0) scale(1)}}
     .pc .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:2px solid transparent;border-radius:8px;padding:0 18px;font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}
     .pc .btn.solid{background:var(--orange);color:#fff;box-shadow:0 8px 18px #b94f1e24;transition:background .18s,transform .18s,box-shadow .18s}
     .pc .btn.solid:hover{background:#a94318;transform:translateY(-1px);box-shadow:0 11px 22px #b94f1e30}
@@ -759,10 +840,23 @@ class ParcelNotFound {}
     .pc .tiles a{display:grid;gap:8px;border:1px solid var(--line);border-top:4px solid var(--orange);border-radius:12px;background:#fff;padding:20px;color:var(--ink);text-decoration:none;box-shadow:0 8px 22px #172a4608;transition:transform .18s,border-color .18s,box-shadow .18s}
     .pc .tiles a:hover{transform:translateY(-3px);border-color:#d6b79f;box-shadow:0 14px 30px #172a4612}
     .pc .tiles b{font:700 19px 'Space Grotesk',sans-serif}.pc .tiles span{color:var(--text);font-size:14px}.pc .tiles em{font-style:normal;font-weight:700;color:#a8450b;font-size:13px}
-    .pc .gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.pc .gallery figure{position:relative;height:210px;margin:0;overflow:hidden;border-radius:12px;background:var(--kraft)}.pc .gallery img{width:100%;height:100%;object-fit:cover}.pc .gallery figcaption{position:absolute;inset:auto 0 0;padding:28px 14px 11px;background:linear-gradient(transparent,#071323d9);color:#fff;font-weight:700;font-size:13px}
+    .pc .service-tiles a{grid-template-columns:42px minmax(0,1fr) 12px;align-items:start;gap:12px}
+    .pc .service-tiles .tile-icon{display:grid;width:40px;height:40px;place-items:center;border:1px solid #f0dfc8;border-radius:11px;background:#fff7eb;color:#a8450b;font-size:18px;font-weight:700}
+    .pc .service-tiles .tile-copy{display:grid;gap:5px}
+    .pc .service-tiles .tile-copy b{font-size:16px}
+    .pc .service-tiles .tile-copy>span{font-size:12px;line-height:1.55}
+    .pc .service-tiles .tile-copy em{margin-top:3px;font-size:11px}
+    .pc .service-tiles .tile-arrow{padding-top:2px;color:#a8450b;font-style:normal;font-weight:700}
+    .pc .emergency-callout{display:flex;align-items:center;justify-content:space-between;gap:24px;border:1px solid #ead9c2;border-left:5px solid var(--orange);border-radius:14px;background:linear-gradient(120deg,#fff8ee,#fff 72%);padding:24px}
+    .pc .emergency-callout h2{margin-bottom:8px}
+    .pc .emergency-callout p{max-width:70ch;margin:7px 0;color:var(--text);font-size:14px}
+    .pc .emergency-callout .overview-label{color:#a8450b;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+    .pc .emergency-callout .emergency-disclaimer{color:#753a2c;font-size:13px;font-weight:700}
+    .pc .emergency-booking-note{border-left:4px solid var(--orange);border-radius:0 8px 8px 0;background:#fff7e8;padding:12px 14px;color:#68471d;font-size:13px;line-height:1.55}
+    .pc .gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.pc .gallery figure{position:relative;height:230px;margin:0;overflow:hidden;border:1px solid #e4e9ef;border-radius:14px;background:var(--kraft);box-shadow:0 10px 24px #172a460b}.pc .gallery img{width:100%;height:100%;object-fit:cover;transition:transform .55s cubic-bezier(.2,.7,.2,1)}.pc .gallery figure:hover img{transform:scale(1.045)}.pc .gallery figcaption{position:absolute;inset:auto 0 0;padding:40px 15px 13px;background:linear-gradient(transparent,#071323dd);color:#fff;font-size:12px;font-weight:700;letter-spacing:.02em}
     .pc .lead{max-width:68ch;font-size:18px}
     .pc .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;padding:0;list-style:none}
-    .pc .steps li{display:grid;gap:5px;border-top:3px solid var(--ink);padding-top:12px}.pc .steps i{font:700 26px 'Space Grotesk',sans-serif;color:var(--orange)}.pc .steps span{color:var(--text);font-size:14px}
+    .pc .steps li{display:grid;gap:5px;border:1px solid var(--line);border-top:3px solid var(--orange);border-radius:11px;background:#fff;padding:16px;box-shadow:0 8px 22px #172a4608;transition:transform .2s,box-shadow .2s}.pc .steps li:hover{transform:translateY(-3px);box-shadow:0 14px 28px #172a4612}.pc .steps i{font:700 26px 'Space Grotesk',sans-serif;color:var(--orange)}.pc .steps span{color:var(--text);font-size:14px}
     .pc .progress{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 20px;padding:0;list-style:none}
     .pc .progress li{flex:1;border-bottom:4px solid var(--line)}.pc .progress li.done{border-color:#4f8a4b}.pc .progress li.now{border-color:var(--orange)}
     .pc .progress button{border:0;background:none;padding:4px 0;font:inherit;font-size:13px;font-weight:700;color:var(--ink);opacity:1}
@@ -778,6 +872,7 @@ class ParcelNotFound {}
     .pc .order{margin-bottom:14px;overflow-wrap:anywhere}
     .pc .pill{display:inline-block;border-radius:99px;background:#e7efe3;padding:4px 12px;color:#2f5f2c;font-size:12px;font-weight:700}
     .pc .verdict.no{border-color:#e7b7ae;background:#fff3f1}.pc .verdict.no .pill{background:#fbdcd6;color:#912a1c}
+    .pc .verdict.check-first{border-color:#ead29c;background:#fffaf0}.pc .verdict.check-first .pill{background:#ffefc7;color:#75500b}
     .pc .chips{display:flex;flex-wrap:wrap;gap:8px}.pc .chips>*{border:1px solid #cfc4b2;border-radius:99px;background:#fff;padding:8px 15px;font:inherit;font-size:13px;color:var(--ink)}.pc .chips button{cursor:pointer}.pc .chips button.on{background:var(--ink);color:#fff}
     .pc .timeline{padding:0;list-style:none}.pc .timeline li{display:grid;position:relative;border-left:3px solid var(--line);padding:0 0 20px 20px;color:#8c93a5}.pc .timeline li:before{content:'';position:absolute;left:-9px;top:4px;width:15px;height:15px;border-radius:50%;background:var(--line)}.pc .timeline li.done{border-color:var(--orange);color:var(--ink)}.pc .timeline li.done:before{background:var(--orange)}
     .pc progress{width:100%;accent-color:var(--orange)}
@@ -785,8 +880,11 @@ class ParcelNotFound {}
     .pc .empty{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center}
     .pc details{border-bottom:1px solid var(--line);padding:13px 0}.pc summary{font-weight:700;cursor:pointer}
     .pc .toast{position:fixed;z-index:1000;right:16px;bottom:16px;max-width:calc(100vw - 32px);border-radius:10px;background:var(--ink);padding:13px 18px;color:#fff;box-shadow:0 10px 30px #0004}
-    @media(max-width:860px){.pc .split,.pc .hero-grid{grid-template-columns:minmax(0,1fr)}.pc .sticky{position:static}.pc .hero img{max-height:210px}}
-    @media(max-width:560px){.pc .gallery{grid-template-columns:minmax(0,1fr)}.pc .fields{grid-template-columns:minmax(0,1fr)}.pc .quick{flex-direction:column;align-items:stretch}}
+    .pc .service-tiles a{animation:parcel-rise .55s both}
+    .pc .service-tiles a:nth-child(2){animation-delay:.05s}.pc .service-tiles a:nth-child(3){animation-delay:.1s}.pc .service-tiles a:nth-child(4){animation-delay:.15s}.pc .service-tiles a:nth-child(5){animation-delay:.2s}.pc .service-tiles a:nth-child(6){animation-delay:.25s}
+    @media(max-width:860px){.pc .split,.pc .hero-grid{grid-template-columns:minmax(0,1fr)}.pc .sticky{position:static}.pc .hero-grid{gap:28px}.pc .hero-visual{height:290px}}
+    @media(max-width:560px){.pc .gallery{grid-template-columns:minmax(0,1fr)}.pc .gallery figure{height:210px}.pc .fields{grid-template-columns:minmax(0,1fr)}.pc .quick{flex-direction:column;align-items:stretch}.pc .emergency-callout{align-items:stretch;flex-direction:column}.pc .hero{padding:42px 0 48px}.pc .hero-grid{gap:23px}.pc .hero-visual{height:230px}.pc .hero-kicker{font-size:9px}.pc .service-tiles a{grid-template-columns:38px minmax(0,1fr) 10px;gap:10px;padding:15px}.pc .service-tiles .tile-icon{width:36px;height:36px}.pc .service-tiles .tile-copy b{font-size:15px}}
+    @media(prefers-reduced-motion:reduce){.pc *,.pc *:before,.pc *:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
   `]
 })
 export class ParcelComponent {

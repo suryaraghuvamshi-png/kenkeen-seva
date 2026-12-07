@@ -13,6 +13,9 @@ export interface KenkeenOrder {
   paymentStatus?: string;
 }
 
+export const RECOMMENDATION_INTERESTS = ['Adventure', 'Heritage', 'Wildlife', 'Coastal', 'Mountains', 'Family'] as const;
+export type RecommendationInterest = typeof RECOMMENDATION_INTERESTS[number];
+
 export interface DemoUser {
   name: string;
   email: string;
@@ -84,6 +87,7 @@ export class KenkeenPlatformService {
   readonly selectedCity = signal(this.readCity());
   readonly orders = signal<KenkeenOrder[]>(this.readOrders());
   readonly orderCount = computed(() => this.orders().length);
+  readonly recommendationPreferences = signal<RecommendationInterest[]>(this.readRecommendationPreferences());
   readonly cart = signal<FoodCartItem[]>(this.readFoodCart());
   readonly bookingDraft = signal<BookingDraft | null>(null);
   private readonly demoAccounts = signal<DemoAccount[]>(this.readDemoAccounts());
@@ -94,6 +98,19 @@ export class KenkeenPlatformService {
     if (!this.cities.includes(city)) return;
     this.selectedCity.set(city);
     if (this.storageAvailable) localStorage.setItem('kenkeen_city', city);
+  }
+
+  setRecommendationPreferences(preferences: readonly RecommendationInterest[]): boolean {
+    const allowed = new Set<string>(RECOMMENDATION_INTERESTS);
+    const updated = [...new Set(preferences.filter((preference) => allowed.has(preference)))];
+    this.recommendationPreferences.set(updated);
+    if (!this.storageAvailable) return false;
+    try {
+      localStorage.setItem('kenkeen_recommendation_preferences', JSON.stringify(updated));
+    } catch {
+      return false;
+    }
+    return true;
   }
 
   addLead(email: string): boolean {
@@ -217,6 +234,18 @@ export class KenkeenPlatformService {
     if (typeof localStorage === 'undefined') return 'Bengaluru';
     const city = localStorage.getItem('kenkeen_city');
     return city && ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune', 'Kochi'].includes(city) ? city : 'Bengaluru';
+  }
+
+  private readRecommendationPreferences(): RecommendationInterest[] {
+    if (typeof localStorage === 'undefined') return [];
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem('kenkeen_recommendation_preferences') ?? '[]');
+      if (!Array.isArray(value)) return [];
+      const allowed = new Set<string>(RECOMMENDATION_INTERESTS);
+      return value.filter((preference): preference is RecommendationInterest => typeof preference === 'string' && allowed.has(preference));
+    } catch {
+      return [];
+    }
   }
 
   private readOrders(): KenkeenOrder[] {
