@@ -31,7 +31,7 @@ import { KenkeenPlatformService } from './kenkeen-platform.service';
           <a routerLink="/" fragment="about" (click)="menuOpen.set(false)">About Us</a>
           <a routerLink="/" fragment="contact" (click)="menuOpen.set(false)">Contact Us</a>
           <a routerLink="/reviews" routerLinkActive="active" (click)="menuOpen.set(false)">Reviews</a>
-          <a class="bookings-link" routerLink="/orders" (click)="menuOpen.set(false)">My Bookings <span *ngIf="platform.orderCount()">{{ platform.orderCount() }}</span></a>
+          <!-- <a class="bookings-link" routerLink="/orders" (click)="menuOpen.set(false)">My Bookings <span *ngIf="platform.orderCount()">{{ platform.orderCount() }}</span></a> -->
           <a class="account-link" routerLink="/account" (click)="menuOpen.set(false)">{{ platform.currentUser()?.name || 'Log in / Sign up' }}</a>
           <a class="explore-nav" routerLink="/" fragment="services" (click)="menuOpen.set(false)">Explore Services</a>
 

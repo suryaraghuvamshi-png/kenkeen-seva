@@ -27,10 +27,11 @@ import { DemoUser, KenkeenPlatformService } from '../shared/kenkeen-platform.ser
           <form #form="ngForm" (ngSubmit)="continue(form)">
             <label class="field" *ngIf="mode() === 'signup'">Full name<input name="name" [(ngModel)]="name" autocomplete="name" maxlength="80" required></label>
             <label class="field">Email address<input name="email" type="email" [(ngModel)]="email" autocomplete="email" maxlength="254" required></label>
+            <label class="field">Password<input name="password" type="password" [(ngModel)]="password" [attr.autocomplete]="mode() === 'signup' ? 'new-password' : 'current-password'" minlength="8" maxlength="128" required></label>
             <button class="btn btn-gold submit" type="submit" [disabled]="!form.valid">{{ mode() === 'signup' ? 'Create  account' : 'Continue with  account' }}</button>
           </form>
           <p class="message" *ngIf="message()" [class.error]="messageIsError()" role="status">{{ message() }}</p>
-          <p class="demo-help">Demo login works only after an account is created in this browser. No password is stored.</p>
+          <p class="demo-help">Demo passwords are hashed and saved only in this browser. This is not production authentication.</p>
         </ng-template>
       </article>
     </div></section>
@@ -53,11 +54,12 @@ export class AccountComponent {
   readonly messageIsError = signal(false);
   name = '';
   email = '';
+  password = '';
 
-  continue(form: NgForm): void {
+  async continue(form: NgForm): Promise<void> {
     const normalizedEmail = this.email.trim().toLowerCase();
     if (!form.valid || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      this.setMessage('Enter a valid email address to continue.', true);
+      this.setMessage('Enter a valid email address and a password of at least 8 characters.', true);
       return;
     }
 
@@ -67,7 +69,7 @@ export class AccountComponent {
         this.setMessage('Enter your name to create an account.', true);
         return;
       }
-      const result = this.platform.registerDemoUser({ name, email: normalizedEmail });
+      const result = await this.platform.registerDemoUser({ name, email: normalizedEmail }, this.password);
       if (result === 'already-exists') {
         this.setMessage('An account already exists with this email. Please log in.', true);
         return;
@@ -76,11 +78,35 @@ export class AccountComponent {
         this.setMessage('Could not save your demo account in this browser. Check available storage and try again.', true);
         return;
       }
-    } else if (!this.platform.loginDemoUser(normalizedEmail)) {
-      this.setMessage('No account was found for this email. Please sign up first.', true);
-      return;
+      if (result === 'crypto-error') {
+        this.setMessage('Secure password setup is unavailable in this browser. Try a current browser over HTTPS.', true);
+        return;
+      }
+    } else {
+      const result = await this.platform.loginDemoUser(normalizedEmail, this.password);
+      if (result === 'not-found') {
+        this.setMessage('No account was found for this email. Please sign up first.', true);
+        return;
+      }
+      if (result === 'invalid-password') {
+        this.setMessage('That password is incorrect. Please try again.', true);
+        return;
+      }
+      if (result === 'password-not-set') {
+        this.setMessage('This demo account needs a password. Choose Sign up to set one.', true);
+        return;
+      }
+      if (result === 'storage-error') {
+        this.setMessage('Could not save your signed-in state in this browser. Check available storage and try again.', true);
+        return;
+      }
+      if (result === 'crypto-error') {
+        this.setMessage('Secure password verification is unavailable in this browser. Try a current browser over HTTPS.', true);
+        return;
+      }
     }
 
+    this.password = '';
     if (this.platform.pendingCheckout()) {
       this.continueToPayment();
       return;
@@ -90,6 +116,7 @@ export class AccountComponent {
 
   setMode(mode: 'login' | 'signup'): void {
     this.mode.set(mode);
+    this.password = '';
     this.message.set('');
     this.messageIsError.set(false);
   }
