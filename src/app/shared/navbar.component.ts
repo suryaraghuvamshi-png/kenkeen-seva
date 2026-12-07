@@ -24,10 +24,10 @@ import { KenkeenPlatformService } from './kenkeen-platform.service';
         </div>
         <nav id="main-navigation" class="nav-links" [class.open]="menuOpen()">
           <a routerLink="/" routerLinkActive="active" (click)="menuOpen.set(false)">Home</a>
-          <a routerLink="/adventure" routerLinkActive="active" (click)="menuOpen.set(false)">Adventure</a>
+          <!-- <a routerLink="/adventure" routerLinkActive="active" (click)="menuOpen.set(false)">Adventure</a>
           <a routerLink="/travel" routerLinkActive="active" (click)="menuOpen.set(false)">Tours &amp; Travels</a>
           <a routerLink="/parcel" routerLinkActive="active" (click)="menuOpen.set(false)">Parcel &amp; Courier</a>
-          <a routerLink="/food" routerLinkActive="active" (click)="menuOpen.set(false)">Food Delivery</a>
+          <a routerLink="/food" routerLinkActive="active" (click)="menuOpen.set(false)">Food Delivery</a> -->
           <a routerLink="/" fragment="about" (click)="menuOpen.set(false)">About Us</a>
           <a routerLink="/" fragment="contact" (click)="menuOpen.set(false)">Contact Us</a>
           <a routerLink="/reviews" routerLinkActive="active" (click)="menuOpen.set(false)">Reviews</a>
@@ -48,7 +48,7 @@ import { KenkeenPlatformService } from './kenkeen-platform.service';
     .brand strong { display: block; font: 700 15px/1.1 var(--serif); letter-spacing: .04em; }
     .brand small { display: block; margin-top: 4px; font-size: 8px; font-weight: 700; letter-spacing: .16em; }
     .nav-links { display: flex; align-items: center; gap: clamp(8px, 1.15vw, 15px); }
-    .nav-links a { color: #536071; font-size: 10px; font-weight: 700; white-space: nowrap; transition: color .2s; }
+    .nav-links a { color: #536071; font-size: 12px; font-weight: 700; white-space: nowrap; transition: color .2s; }
     .nav-links a:hover, .nav-links .active { color: #a98719; }
     .nav-links .explore-nav { border-radius: 5px; background: var(--navy); padding: 11px 12px; color: #fff; }
     .nav-links .explore-nav:hover { background: #1b3c5a; color: #fff; }

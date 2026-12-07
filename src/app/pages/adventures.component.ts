@@ -1192,7 +1192,7 @@ export const AX_STYLES = `
 .ax .crumbs li+li:before{content:'/';margin-right:8px;opacity:.6}
 .ax .page{padding:36px 0 64px}
 .ax .page.tight{padding-top:24px}
-.ax .hub-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.ax .hub-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
 .ax .hub-links a{display:grid;gap:4px;border-radius:12px;background:#fff;padding:18px 20px;color:var(--ink);text-decoration:none;border-top:4px solid var(--brass)}
 .ax .hub-links a:hover{background:var(--ice)}
 .ax .hub-links b{font:700 18px var(--display)}
@@ -1307,7 +1307,6 @@ export class TripCardComponent {
         <div class="container">
           <a routerLink="/adventure" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Overview</a>
           <a routerLink="/adventure/trips" routerLinkActive="active">All trips</a>
-          <a routerLink="/adventure/saved" routerLinkActive="active">Saved <span class="count">{{ store.wishlistedPlaces().length }}</span></a>
           <a routerLink="/adventure/compare" routerLinkActive="active">Compare <span class="count">{{ store.compareNames().length }}</span></a>
           <a routerLink="/adventure/reviews" routerLinkActive="active">Reviews</a>
           <a routerLink="/adventure/safety" routerLinkActive="active">Safety &amp; FAQ</a>
@@ -1354,7 +1353,7 @@ export class AdventuresShellComponent {
 /** /adventure — the landing page. Everything deeper lives on its own page. */
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TripCardComponent],
+  imports: [CommonModule, FormsModule, RouterLink],
   template: `
     <header class="ax-hero">
       <div class="container">
@@ -1395,6 +1394,20 @@ export class AdventuresShellComponent {
       </div>
     </header>
 
+    <!-- <section class="trips">
+      <div class="container">
+        <div class="head"><h2>All {{ store.places.length }} adventure trips</h2><p>Explore every trip in one place. Prices and entry rules are previews.</p></div>
+        <div class="featured">
+          <app-trip-card *ngFor="let place of store.places; trackBy: store.trackByName" [place]="place" [showCompare]="false"></app-trip-card>
+        </div>
+        <div class="hub-links" aria-label="More adventure pages">
+          <a routerLink="/adventure/compare"><b>Compare trips</b><span>Put up to three side by side.</span></a>
+          <a routerLink="/adventure/reviews"><b>Notes from the trail</b><span>Read what guests said.</span></a>
+          <a routerLink="/adventure/safety"><b>Safety and FAQ</b><span>Know before you book.</span></a>
+        </div>
+      </div>
+    </section> -->
+
     <section class="ways">
       <div class="container">
         <div class="head"><h2>Choose your kind of thrill</h2><p>An adventure tour pairs active exploration with local knowledge and careful safety planning.</p></div>
@@ -1419,22 +1432,6 @@ export class AdventuresShellComponent {
       </div>
     </section>
 
-    <section class="trips">
-      <div class="container">
-        <div class="head"><h2>Good to go in {{ store.months[store.currentMonth] }}</h2><p>Trips whose best season includes this month. Prices and entry rules are previews.</p></div>
-        <div class="featured">
-          <app-trip-card *ngFor="let place of featured()" [place]="place" [showCompare]="false"></app-trip-card>
-        </div>
-        <div class="more-row"><a class="btn btn-gold" routerLink="/adventure/trips">Browse all {{ store.places.length }} trips</a></div>
-
-        <div class="hub-links" aria-label="More adventure pages">
-          <a routerLink="/adventure/saved"><b>Saved trips</b><span>{{ store.wishlistedPlaces().length }} saved in this browser.</span></a>
-          <a routerLink="/adventure/compare"><b>Compare trips</b><span>Put up to three side by side.</span></a>
-          <a routerLink="/adventure/reviews"><b>Notes from the trail</b><span>Read what guests said.</span></a>
-          <a routerLink="/adventure/safety"><b>Safety and FAQ</b><span>Know before you book.</span></a>
-        </div>
-      </div>
-    </section>
   `
 })
 export class AdventuresHubPage {
@@ -1442,11 +1439,6 @@ export class AdventuresHubPage {
   private readonly router = inject(Router);
   readonly ways = adventureWays;
   readonly gallery = inspirationGallery;
-
-  featured(): AdventurePlace[] {
-    const now = this.store.places.filter((place) => this.store.inSeason(place, this.store.currentMonth));
-    return (now.length >= 3 ? now : this.store.places).slice(0, 3);
-  }
 
   search(): void {
     this.router.navigate(['/adventure/trips']);

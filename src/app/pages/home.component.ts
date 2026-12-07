@@ -160,7 +160,8 @@ interface HomeExperience extends HomePhoto {
           <div class="center-heading"><span class="eyebrow">Why Kenkeen Seva</span><h2 id="why-title">One platform.<br><em>More possibilities.</em></h2></div>
           <div class="benefit-grid">
             <article *ngFor="let benefit of benefits" class="benefit-card">
-              <span class="benefit-number">{{ benefit.number }}</span><h3>{{ benefit.title }}</h3><p>{{ benefit.copy }}</p>
+              <!-- <span class="benefit-number">{{ benefit.number }}</span> -->
+              <h3>{{ benefit.title }}</h3><p>{{ benefit.copy }}</p>
             </article>
           </div>
         </div>
@@ -170,22 +171,24 @@ interface HomeExperience extends HomePhoto {
         <div class="home-wrap">
           <div class="section-heading how-heading"><div><span class="eyebrow">Simple from the start</span><h2 id="how-title">How it works</h2></div><p>Four simple steps from a spark of inspiration to a plan you can enjoy.</p></div>
           <ol class="how-grid">
-            <li *ngFor="let step of steps"><span>{{ step.number }}</span><h3>{{ step.title }}</h3><p>{{ step.copy }}</p></li>
+            <li *ngFor="let step of steps">
+              <!-- <span>{{ step.number }}</span> -->
+            <h3>{{ step.title }}</h3><p>{{ step.copy }}</p></li>
           </ol>
         </div>
       </section>
 
-      <section class="testimonials-section" aria-labelledby="testimonials-title">
+      <!-- <section class="testimonials-section" aria-labelledby="testimonials-title">
         <div class="home-wrap">
           <div class="section-heading testimonials-heading"><div><span class="eyebrow">Kind words</span><h2 id="testimonials-title">Good journeys<br>leave a feeling.</h2></div><p>These are sample testimonials for layout preview only, not reviews from real customers.</p></div>
           <div class="testimonial-grid">
             <article *ngFor="let testimonial of testimonials" class="testimonial-card">
-              <span class="demo-label">DEMO TESTIMONIAL</span><div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
+              <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
               <blockquote>“{{ testimonial.quote }}”</blockquote><p><b>{{ testimonial.name }}</b><span>{{ testimonial.service }}</span></p>
             </article>
           </div>
         </div>
-      </section>
+      </section> -->
 
       <section class="contact-section" id="contact" aria-labelledby="contact-title">
         <div class="home-wrap contact-layout">
@@ -261,7 +264,7 @@ interface HomeExperience extends HomePhoto {
     .shortcut b{font:700 14px var(--serif,Georgia,serif)}
     .shortcut small{margin-top:4px;color:var(--home-muted);font-size:10px}
     .shortcut-arrow{color:#a67f21;font-size:18px}
-    .about-section{padding:105px 0;background:#fff;scroll-margin-top:82px}
+    .about-section{padding:56px 0;background:#fff;scroll-margin-top:82px}
     .about-layout{display:grid;grid-template-columns:.92fr 1.08fr;align-items:center;gap:clamp(40px,7vw,100px)}
     .about-copy h2,.service-copy h2,.section-heading h2,.center-heading h2,.contact-copy h2{margin:12px 0 16px;color:var(--home-ink);font:600 clamp(32px,4.2vw,52px)/1.12 var(--serif,Georgia,serif);letter-spacing:-.025em}
     .about-copy h2 em,.section-heading h2 em,.center-heading h2 em,.contact-copy h2 em{color:#a87f1b;font-style:normal}
@@ -274,7 +277,7 @@ interface HomeExperience extends HomePhoto {
     .about-gallery img,.travel-gallery img,.adventure-mosaic img,.parcel-gallery img,.food-photo-card img,.experience-card>img{width:100%;height:100%;object-fit:cover;transition:transform .45s}
     .about-gallery figure:hover img,.travel-gallery figure:hover img,.adventure-mosaic figure:hover img,.parcel-gallery figure:hover img,.food-photo-card:hover img,.experience-card:hover>img{transform:scale(1.045)}
     .about-gallery figcaption{position:absolute;inset:auto 0 0;padding:40px 15px 13px;background:linear-gradient(transparent,#071323c9);color:#fff;font-size:12px;font-weight:700}
-    .service-section{padding:100px 0;scroll-margin-top:82px}
+    .service-section{padding:56px 0;scroll-margin-top:82px}
     .adventure-section{background:linear-gradient(140deg,#102a37,#173e3f 58%,#204c43);color:#fff}
     .adventure-layout{display:grid;grid-template-columns:.78fr 1.22fr;align-items:center;gap:clamp(36px,6vw,82px)}
     .adventure-section .eyebrow{color:#e2c36e}
@@ -295,7 +298,7 @@ interface HomeExperience extends HomePhoto {
     .featured-line>a{color:#f0d484;font-size:12px;font-weight:800;text-decoration:none}
     .featured-line>a span{margin-left:7px}
     .travel-section{background:#f6f7f9}
-    .section-heading{display:flex;align-items:end;justify-content:space-between;gap:32px;margin-bottom:32px}
+    .section-heading{display:flex;align-items:end;justify-content:space-between;gap:40px;margin-bottom:28px}
     .section-heading h2{margin-bottom:0}
     .section-heading>div:last-child{max-width:510px}
     .section-heading>div>p{margin:0 0 8px}
@@ -331,7 +334,7 @@ interface HomeExperience extends HomePhoto {
     .food-categories{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:17px}
     .food-categories>span{margin-right:7px;color:#735440;font-size:11px;font-weight:800}
     .food-categories b{border:1px solid #e7d8c8;border-radius:24px;background:#fff;padding:8px 12px;color:#624936;font-size:10px}
-    .experiences-section{padding:104px 0;background:#fff}
+    .experiences-section{padding:56px 0;background:#fff}
     .experiences-heading{align-items:end}
     .experiences-heading>p{max-width:350px;margin-bottom:3px}
     .experience-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
@@ -345,24 +348,24 @@ interface HomeExperience extends HomePhoto {
     .experience-copy b{margin-top:auto;padding-top:14px;color:#8f6c18;font-size:10px}
     .experience-copy b span{margin-left:5px}
     .center-action{display:flex;justify-content:center;margin-top:28px}
-    .why-section{padding:92px 0;background:#f5f7fa}
+    .why-section{padding:56px 0;background:#f5f7fa}
     .center-heading{text-align:center}
     .center-heading h2{margin-bottom:0}
-    .benefit-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:35px}
+    .benefit-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:24px}
     .benefit-card{min-height:170px;border:1px solid #e2e7ed;border-radius:12px;background:#fff;padding:21px;transition:transform .2s,box-shadow .2s}
     .benefit-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px #10243f10}
     .benefit-number{color:#ad8521;font:700 12px var(--serif,Georgia,serif)}
-    .benefit-card h3{margin:20px 0 8px;color:var(--home-ink);font:700 15px var(--serif,Georgia,serif)}
+    .benefit-card h3{margin:0 0 8px;color:var(--home-ink);font:700 15px var(--serif,Georgia,serif)}
     .benefit-card p{margin:0;color:var(--home-muted);font-size:11px;line-height:1.7}
-    .how-section{padding:100px 0;background:#fff}
+    .how-section{padding:56px 0;background:#fff}
     .how-heading h2{margin-bottom:0}
     .how-heading>p{max-width:330px;margin-bottom:4px}
     .how-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none;counter-reset:steps}
     .how-grid li{position:relative;min-height:170px;border-top:3px solid #d5ab45;border-radius:5px 5px 12px 12px;background:#f7f8fa;padding:20px}
     .how-grid li>span{color:#a9811f;font:700 12px var(--serif,Georgia,serif)}
-    .how-grid h3{margin:23px 0 7px;color:var(--home-ink);font:700 17px var(--serif,Georgia,serif)}
+    .how-grid h3{margin:0 0 7px;color:var(--home-ink);font:700 17px var(--serif,Georgia,serif)}
     .how-grid p{margin:0;color:var(--home-muted);font-size:11px;line-height:1.7}
-    .testimonials-section{padding:96px 0;background:#10243f;color:#fff}
+    .testimonials-section{padding:56px 0;background:#10243f;color:#fff}
     .testimonials-heading h2{color:#fff}
     .testimonials-heading .eyebrow{color:#e2c36e}
     .testimonials-heading>p{max-width:370px;color:#d0d9e3}
@@ -373,7 +376,7 @@ interface HomeExperience extends HomePhoto {
     .testimonial-card blockquote{margin:12px 0 19px;color:#f1f3f5;font:500 17px/1.5 var(--serif,Georgia,serif)}
     .testimonial-card>p{display:grid;gap:3px;margin:0;font-size:11px}
     .testimonial-card>p span{color:#aebdca}
-    .contact-section{padding:104px 0;background:linear-gradient(120deg,#f3f6f9,#fffaf3);scroll-margin-top:82px}
+    .contact-section{padding:56px 0;background:linear-gradient(120deg,#f3f6f9,#fffaf3);scroll-margin-top:82px}
     .contact-layout{display:grid;grid-template-columns:.8fr 1.2fr;align-items:start;gap:clamp(36px,7vw,92px)}
     .contact-copy h2{margin-bottom:14px}
     .contact-copy>p{max-width:420px;color:var(--home-muted);font-size:13px;line-height:1.75}
@@ -403,8 +406,8 @@ interface HomeExperience extends HomePhoto {
     .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
     :is(.homepage a,.homepage button,.homepage input,.homepage select,.homepage textarea,.homepage summary):focus-visible{outline:3px solid #d4a735;outline-offset:3px}
     @media(max-width:1000px){.about-layout,.adventure-layout,.parcel-layout,.contact-layout{grid-template-columns:1fr 1fr;gap:34px}.adventure-layout{grid-template-columns:.85fr 1.15fr}.travel-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.travel-gallery figure{height:220px}.food-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.experience-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.benefit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shortcut{padding-inline:13px}}
-    @media(max-width:760px){.home-wrap{width:min(100% - 36px,1160px)}.home-hero{min-height:620px}.hero-content{padding-block:78px 95px}.home-hero:after{background:linear-gradient(90deg,#0b1d36e8 0%,#0b1d36c9 64%,#0b1d367a 100%)}.shortcut-grid{grid-template-columns:1fr 1fr}.shortcut{min-height:82px;border-bottom:1px solid var(--home-line)}.shortcut:nth-child(odd){border-left:1px solid var(--home-line)}.about-section,.service-section,.experiences-section,.how-section,.contact-section{padding-block:74px}.about-layout,.adventure-layout,.parcel-layout,.contact-layout{grid-template-columns:1fr}.about-gallery{max-width:620px}.adventure-mosaic{grid-template-rows:190px 155px}.parcel-gallery{max-width:650px}.section-heading{align-items:flex-start;flex-direction:column;gap:14px}.section-heading>div:last-child{max-width:620px}.travel-gallery figure{height:190px}.destination-bar{align-items:flex-start;flex-direction:column}.destination-tags{flex:auto}.experience-grid{gap:12px}.experience-card>img{height:180px}.how-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.testimonial-grid{grid-template-columns:1fr}.testimonial-card{padding:18px}.contact-copy{max-width:600px}}
-    @media(max-width:520px){.home-wrap{width:min(100% - 30px,1160px)}.home-hero{min-height:590px}.home-hero h1{font-size:clamp(40px,12vw,58px)}.hero-content{padding-block:68px 90px}.hero-proof{gap:8px;margin-top:32px;font-size:9px}.hero-scroll{right:15px;bottom:15px}.shortcut{grid-template-columns:auto 1fr auto;gap:8px;padding:12px 9px}.shortcut b{font-size:12px}.shortcut small{font-size:9px}.about-gallery{grid-template-columns:1fr 1fr;gap:8px}.about-gallery figure{height:220px}.about-gallery figure+figure{height:180px;margin-top:28px}.adventure-mosaic{grid-template-rows:155px 125px;gap:8px}.featured-line{align-items:flex-start;flex-direction:column}.travel-gallery{gap:8px}.travel-gallery figure{height:155px}.parcel-gallery{grid-template-rows:150px 135px;gap:8px}.food-gallery{gap:9px}.food-photo-card{height:210px}.food-photo-card>div{inset:auto 11px 12px}.food-photo-card h3{font-size:15px}.experience-grid{grid-template-columns:1fr}.experience-card>img{height:220px}.benefit-grid{gap:9px}.benefit-card{min-height:155px;padding:15px}.benefit-card h3{font-size:13px}.how-grid{grid-template-columns:1fr}.how-grid li{min-height:135px}.form-grid{grid-template-columns:1fr}.form-wide{grid-column:auto}.newsletter form{max-width:none}.legal-section{grid-template-columns:1fr}.service-actions{align-items:stretch;flex-direction:column}.service-actions .button{width:100%}}
+    @media(max-width:760px){.home-wrap{width:min(100% - 36px,1160px)}.home-hero{min-height:620px}.hero-content{padding-block:78px 95px}.home-hero:after{background:linear-gradient(90deg,#0b1d36e8 0%,#0b1d36c9 64%,#0b1d367a 100%)}.shortcut-grid{grid-template-columns:1fr 1fr}.shortcut{min-height:82px;border-bottom:1px solid var(--home-line)}.shortcut:nth-child(odd){border-left:1px solid var(--home-line)}.about-section,.service-section,.experiences-section,.why-section,.how-section,.testimonials-section,.contact-section{padding-block:40px}.about-layout,.adventure-layout,.parcel-layout,.contact-layout{grid-template-columns:1fr}.about-gallery{max-width:620px}.adventure-mosaic{grid-template-rows:190px 155px}.parcel-gallery{max-width:650px}.section-heading{align-items:flex-start;flex-direction:column;gap:14px}.section-heading>div:last-child{max-width:620px}.travel-gallery figure{height:190px}.destination-bar{align-items:flex-start;flex-direction:column}.destination-tags{flex:auto}.experience-grid{gap:12px}.experience-card>img{height:180px}.how-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.testimonial-grid{grid-template-columns:1fr}.testimonial-card{padding:18px}.contact-copy{max-width:600px}}
+    @media(max-width:520px){.home-wrap{width:min(100% - 30px,1160px)}.home-hero{min-height:590px}.home-hero h1{font-size:clamp(40px,12vw,58px)}.hero-content{padding-block:68px 90px}.hero-proof{gap:8px;margin-top:32px;font-size:9px}.hero-scroll{right:15px;bottom:15px}.shortcut{grid-template-columns:auto 1fr auto;gap:8px;padding:12px 9px}.shortcut b{font-size:12px}.shortcut small{font-size:9px}.about-gallery{grid-template-columns:1fr 1fr;gap:8px}.about-gallery figure{height:220px}.about-gallery figure+figure{height:180px;margin-top:28px}.adventure-mosaic{grid-template-rows:155px 125px;gap:8px}.featured-line{align-items:flex-start;flex-direction:column}.travel-gallery{gap:8px}.travel-gallery figure{height:155px}.parcel-gallery{grid-template-rows:150px 135px;gap:8px}.food-gallery{gap:9px}.food-photo-card{height:210px}.food-photo-card>div{inset:auto 11px 12px}.food-photo-card h3{font-size:15px}.experience-grid{grid-template-columns:1fr}.experience-card>img{height:220px}.benefit-grid{gap:9px}.benefit-card{min-height:0;padding:16px}.benefit-card h3{font-size:13px}.how-grid{grid-template-columns:1fr}.how-grid li{min-height:0;padding:16px 18px}.form-grid{grid-template-columns:1fr}.form-wide{grid-column:auto}.newsletter form{max-width:none}.legal-section{grid-template-columns:1fr}.service-actions{align-items:stretch;flex-direction:column}.service-actions .button{width:100%}}
     @media(prefers-reduced-motion:reduce){.homepage *{scroll-behavior:auto!important;transition:none!important}}
   `]
 })
@@ -435,7 +438,7 @@ export class HomeComponent {
   readonly parcelPhotos: HomePhoto[] = [
     { src: '/assets/parcel-hero.png', alt: 'Courier handing a carefully packed parcel to a customer', label: 'Simple handover' },
     { src: 'https://images.unsplash.com/photo-1580674285054-bed31e145f59?auto=format&fit=crop&w=900&q=85', alt: 'A courier preparing a parcel for delivery', label: 'Courier pickup' },
-    { src: 'https://images.unsplash.com/photo-1607082349566-187342175e2f?auto=format&fit=crop&w=900&q=85', alt: 'A package wrapped and ready to be sent', label: 'Careful packaging' },
+    { src: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRzKd_RyikRvpb2l-RpljoNOtLZ888LUTe1KSVEsgFBMw&s=10', alt: 'A package wrapped and ready to be sent', label: 'Careful packaging' },
     { src: 'https://images.unsplash.com/photo-1566576721346-d4a3b4eaeb55?auto=format&fit=crop&w=900&q=85', alt: 'Packages organised for sorting and dispatch', label: 'Ready for dispatch' }
   ];
   readonly foodPhotos = [
