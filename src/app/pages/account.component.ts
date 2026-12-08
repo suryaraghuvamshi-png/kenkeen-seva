@@ -37,7 +37,7 @@ import { DemoUser, KenkeenPlatformService } from '../shared/kenkeen-platform.ser
     </div></section>
   `,
   styles: [`
-    .account-layout{display:grid;grid-template-columns:minmax(0,520px) minmax(240px,1fr);justify-content:center;align-items:start;gap:20px}
+    .account-layout{display:grid;grid-template-columns:minmax(0,520px);justify-content:center;align-items:start;gap:20px}
     .account-card{padding:30px}.account-card h2{margin:18px 0 5px;color:var(--navy);font:600 24px var(--serif)}.account-card .muted{margin:0 0 20px;font-size:13px}
     .mode-tabs{display:flex;gap:18px;border-bottom:1px solid var(--line)}.mode-tabs button{border:0;border-bottom:2px solid transparent;background:transparent;padding:0 3px 11px;color:var(--muted);font-size:13px;font-weight:700}.mode-tabs button.active{border-color:var(--gold);color:var(--navy)}
     form{display:grid;gap:15px}.submit{width:100%;margin-top:5px}.text-button{display:block;margin:12px auto 0;border:0;background:transparent;color:var(--muted);font-size:12px}

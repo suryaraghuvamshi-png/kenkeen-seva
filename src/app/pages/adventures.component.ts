@@ -1393,17 +1393,17 @@ export class AdventuresShellComponent {
             <h1>Find your next<br><span>great escape.</span></h1>
             <p>Guided treks, wildlife, water and heritage experiences, thoughtfully planned across India and beyond.</p>
           </div>
-          <form class="finder" (submit)="$event.preventDefault(); search()">
-            <label>Where or what<input type="search" name="query" [(ngModel)]="store.query" placeholder="Try Spiti, rafting or temple"></label>
-            <label>When are you going?
-              <select name="month" [(ngModel)]="store.month">
-                <option value="Any">Any month</option>
-                <option *ngFor="let name of store.months; let i = index" [value]="'' + i">{{ name }}</option>
-              </select>
-            </label>
-            <button class="btn btn-gold" type="submit">Show {{ store.filteredPlaces().length }} trips</button>
-          </form>
         </div>
+        <form class="finder" (submit)="$event.preventDefault(); search()">
+          <label>Where or what<input type="search" name="query" [(ngModel)]="store.query" placeholder="Try Spiti, rafting or temple"></label>
+          <label>When are you going?
+            <select name="month" [(ngModel)]="store.month">
+              <option value="Any">Any month</option>
+              <option *ngFor="let name of store.months; let i = index" [value]="'' + i">{{ name }}</option>
+            </select>
+          </label>
+          <button class="btn btn-gold" type="submit">Show {{ store.filteredPlaces().length }} trips</button>
+        </form>
 
         <!-- <section class="ridge" aria-label="Trips arranged by highest elevation">
           <div class="ridge-head">
